@@ -557,10 +557,10 @@ export default function HomePage() {
               { name:'בסיסי',    price:'צור קשר', features:['קישור NFC/QR יחיד','דשבורד בסיסי','עד 100 סריקות לחודש','תמיכה במייל'],                                           highlight:false },
               { name:'מקצועי', price:'צור קשר', features:['קישורים מרובים','אנליטיקה מתקדמת','סריקות ללא הגבלה','קישורים מותאמים (וולט, אינסטגרם...)','תמיכה מועדפת'], highlight:true  },
             ].map(p => (
-              <div key={p.name} className={`rounded-3xl p-8 border ${p.highlight ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100 shadow-sm'}`}>
+              <div key={p.name} className={`rounded-3xl p-8 border flex flex-col ${p.highlight ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100 shadow-sm'}`}>
                 <h3 className={`font-black text-xl mb-1 ${p.highlight ? 'text-white' : 'text-slate-900'}`}>{p.name}</h3>
                 <p className={`text-3xl font-black mb-6 ${p.highlight ? 'text-amber-300' : 'text-amber-500'}`}>{p.price}</p>
-                <ul className="flex flex-col gap-2.5 mb-8">
+                <ul className="flex flex-col gap-2.5 mb-8 flex-1">
                   {p.features.map(f => (
                     <li key={f} className="flex items-center gap-2 text-sm">
                       <CheckCircle size={15} className={p.highlight ? 'text-amber-400' : 'text-emerald-500'} />
