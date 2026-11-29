@@ -514,19 +514,38 @@ function DashboardPage() {
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
-  async function handleSendReply(feedbackId) {
+  async function handleSuggestReply(r) {
+    setReplySaving(true)
+    try {
+      const res = await fetch('/api/reviews/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: r.source, id: r.id }),
+      })
+      const d = await res.json()
+      if (res.ok) setReplyDraft(d.draft)
+      else alert(`שגיאה: ${d.error}`)
+    } finally {
+      setReplySaving(false)
+    }
+  }
+
+  async function handleSendReply(r) {
     if (!replyDraft.trim() || replySaving) return
     setReplySaving(true)
     try {
-      const res = await fetch(`/api/feedback/${feedbackId}/reply`, {
+      const url = r.source === 'google' ? `/api/google/reviews/${r.id}/reply` : `/api/feedback/${r.id}/reply`
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reply: replyDraft.trim() }),
       })
       if (res.ok) {
-        setFeedback(prev => prev.map(f => f.id === feedbackId
+        const patch = f => f.id === r.id
           ? { ...f, owner_reply: replyDraft.trim(), owner_reply_at: new Date().toISOString() }
-          : f))
+          : f
+        if (r.source === 'google') setGoogleReviews(prev => prev.map(patch))
+        else setFeedback(prev => prev.map(patch))
         setReplyOpenId(null)
         setReplyDraft('')
       } else {
@@ -1371,8 +1390,7 @@ function DashboardPage() {
                               </p>
                             )}
 
-                            {r.source === 'private' && (
-                              r.owner_reply ? (
+                            {r.owner_reply ? (
                                 <div className="mt-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                                   <p className="text-[10px] font-bold text-slate-400 mb-0.5">התגובה שלך</p>
                                   <p className="text-xs text-slate-600 leading-relaxed">{r.owner_reply}</p>
@@ -1383,9 +1401,13 @@ function DashboardPage() {
                                     rows={2} placeholder="כתוב תגובה ללקוח..."
                                     className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-none" />
                                   <div className="flex gap-2">
-                                    <button onClick={() => handleSendReply(r.id)} disabled={replySaving || !replyDraft.trim()}
+                                    <button onClick={() => handleSendReply(r)} disabled={replySaving || !replyDraft.trim()}
                                       className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-400 disabled:opacity-50 transition">
-                                      {replySaving ? 'שולח...' : 'שלח תגובה'}
+                                      {replySaving ? 'רגע...' : r.source === 'google' ? 'אשר ופרסם ב-Google' : 'שלח תגובה'}
+                                    </button>
+                                    <button onClick={() => handleSuggestReply(r)} disabled={replySaving}
+                                      className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 hover:bg-amber-50 disabled:opacity-50 transition">
+                                      הצע תגובה עם AI
                                     </button>
                                     <button onClick={() => { setReplyOpenId(null); setReplyDraft('') }}
                                       className="text-xs text-slate-400 hover:text-slate-600 transition">
@@ -1396,10 +1418,9 @@ function DashboardPage() {
                               ) : (
                                 <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
-                                  הגב ללקוח
+                                  {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
                                 </button>
-                              )
-                            )}
+                              )}
                           </div>
                         </div>
                       ))}

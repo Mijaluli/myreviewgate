@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, CheckCircle, TrendingUp, Shield, Zap, MessageSquare, BarChart2 } from 'lucide-react'
+import { Star, ChevronDown, CheckCircle, TrendingUp, Shield, Zap, MessageSquare, BarChart2, Link2, Inbox, MessageSquareReply } from 'lucide-react'
 import SiteFooter from '@/components/SiteFooter'
 
 /* ── Platform SVG logos ──────────────────────────────── */
@@ -28,10 +28,12 @@ function FacebookLogo({ size = 36 }) {
 
 function InstagramLogo({ size = 36 }) {
   // Clean centered Instagram logo — purple→pink→orange→yellow gradient
+  // Unique gradient id per copy: a shared id breaks when the first copy sits in a hidden block.
+  const gid = `ig${useId().replace(/:/g, '')}`
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
       <defs>
-        <radialGradient id="ig_new" cx="30%" cy="105%" r="130%">
+        <radialGradient id={gid} cx="30%" cy="105%" r="130%">
           <stop offset="0%" stopColor="#ffd600"/>
           <stop offset="20%" stopColor="#ff7a00"/>
           <stop offset="45%" stopColor="#ff0069"/>
@@ -39,7 +41,7 @@ function InstagramLogo({ size = 36 }) {
           <stop offset="100%" stopColor="#7638fa"/>
         </radialGradient>
       </defs>
-      <rect width="100" height="100" rx="24" fill="url(#ig_new)"/>
+      <rect width="100" height="100" rx="24" fill={`url(#${gid})`}/>
       {/* Outer rounded square white stroke */}
       <rect x="14" y="14" width="72" height="72" rx="18" fill="none" stroke="white" strokeWidth="6.5"/>
       {/* Lens ring */}
@@ -51,10 +53,11 @@ function InstagramLogo({ size = 36 }) {
 }
 
 function WhatsAppLogo({ size = 36 }) {
+  const gid = `wa${useId().replace(/:/g, '')}`
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
       <defs>
-        <linearGradient id="wa_g" x1="50%" y1="0%" x2="50%" y2="100%">
+        <linearGradient id={gid} x1="50%" y1="0%" x2="50%" y2="100%">
           <stop offset="0%" stopColor="#57D163"/>
           <stop offset="100%" stopColor="#23A94B"/>
         </linearGradient>
@@ -62,7 +65,7 @@ function WhatsAppLogo({ size = 36 }) {
       {/* White outer shape — speech bubble with tail */}
       <path fill="white" d="M50 2C23.5 2 2 23.5 2 50c0 8.5 2.2 16.5 6.1 23.4L2 98l25.4-6.6C33.8 95 41.7 97 50 97c26.5 0 48-21.5 48-48S76.5 2 50 2z"/>
       {/* Green speech bubble fill */}
-      <path fill="url(#wa_g)" d="M50 10c-22.1 0-40 17.9-40 40 0 7.5 2.1 14.6 5.8 20.6L12 90l20.2-5.3C37.7 87.4 43.7 89 50 89c22.1 0 40-17.9 40-40S72.1 10 50 10z"/>
+      <path fill={`url(#${gid})`} d="M50 10c-22.1 0-40 17.9-40 40 0 7.5 2.1 14.6 5.8 20.6L12 90l20.2-5.3C37.7 87.4 43.7 89 50 89c22.1 0 40-17.9 40-40S72.1 10 50 10z"/>
       {/* Phone handset — clean simple shape */}
       <path fill="white" d="
         M35 34c0-1.1.9-2 2-2h5.5c.9 0 1.7.6 1.9 1.5l2 8c.2.8-.1 1.7-.8 2.2l-3 2.1c2.3 5 6.5 9.2 11.5 11.5l2.1-3c.5-.7 1.4-1 2.2-.8l8 2c.9.2 1.5 1 1.5 1.9V63c0 1.1-.9 2-2 2-18.2 0-33-14.8-33-31z
@@ -203,7 +206,7 @@ function DashboardMockup() {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[8px] font-black text-slate-700">Latest Reviews</span>
-              <span className="text-[7px] text-indigo-500 font-bold">View All</span>
+              <span className="text-[7px] text-amber-600 font-bold">View All</span>
             </div>
             {[
               { name:'Alice Johnson',  platform:'google',    text:'Amazing service and great experience!',          time:'2 min ago' },
@@ -285,9 +288,9 @@ function PlatformCard({ Logo, name, category, stars, dotColor }) {
 function HeroVisual() {
   const platforms = [
     { Logo: GoogleLogo,      name:'Google',      category:'ביקורות', stars:5, dotColor:'#f59e0b' },
-    { Logo: FacebookLogo,    name:'Facebook',    category:'ביקורות', stars:4, dotColor:'#6366f1' },
-    { Logo: InstagramLogo,   name:'Instagram',   category:'ביקורות', stars:4, dotColor:'#ec4899' },
-    { Logo: WhatsAppLogo,    name:'WhatsApp',    category:'פידבק',   stars:5, dotColor:'#10b981' },
+    { Logo: FacebookLogo,    name:'Facebook',    category:'בקרוב', stars:4, dotColor:'#6366f1' },
+    { Logo: InstagramLogo,   name:'Instagram',   category:'בקרוב', stars:4, dotColor:'#ec4899' },
+    { Logo: WhatsAppLogo,    name:'WhatsApp',    category:'בקרוב',   stars:5, dotColor:'#10b981' },
     // Tripadvisor: no real integration yet — don't advertise it until we connect it.
     // { Logo: TripAdvisorLogo, name:'Tripadvisor', category:'ביקורות', stars:4, dotColor:'#06b6d4' },
   ]
@@ -375,10 +378,16 @@ function HeroVisual() {
 /* ── Main Page ─────────────────────────────────────────── */
 export default function HomePage() {
   const [scrolled, setScrolled]     = useState(false)
+  const [activeHref, setActiveHref] = useState('#')
   const [mobileMenu, setMobileMenu] = useState(false)
 
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20)
+    const fn = () => {
+      setScrolled(window.scrollY > 20)
+      // Highlight the last section whose top has passed under the fixed header.
+      const passed = ['#features', '#how', '#pricing'].filter(h => document.querySelector(h)?.getBoundingClientRect().top <= 120)
+      setActiveHref(passed.length ? passed.reduce((a, b) => document.querySelector(a).getBoundingClientRect().top > document.querySelector(b).getBoundingClientRect().top ? a : b) : '#')
+    }
     window.addEventListener('scroll', fn)
     return () => window.removeEventListener('scroll', fn)
   }, [])
@@ -410,9 +419,9 @@ export default function HomePage() {
 
           {/* Desktop nav — centered */}
           <nav className="hidden md:flex items-center gap-7 flex-1 justify-center">
-            {navLinks.map((l, i) => (
+            {navLinks.map(l => (
               <a key={l.label} href={l.href}
-                className={`text-sm font-medium transition ${i === 0 ? 'text-indigo-600 font-bold' : 'text-slate-600 hover:text-indigo-600'}`}>
+                className={`text-sm font-medium transition ${l.href === activeHref ? 'text-amber-600 font-bold' : 'text-slate-600 hover:text-amber-600'}`}>
                 {l.label}
               </a>
             ))}
@@ -421,7 +430,7 @@ export default function HomePage() {
           {/* Actions */}
           <div className="hidden md:flex items-center gap-3 flex-shrink-0 mr-auto">
             <Link href="/login"
-              className="text-sm font-semibold text-slate-700 border border-slate-300 hover:border-indigo-400 hover:text-indigo-600 px-5 py-2 rounded-xl transition">
+              className="text-sm font-semibold text-slate-700 border border-slate-300 hover:border-amber-400 hover:text-amber-600 px-5 py-2 rounded-xl transition">
               כניסה
             </Link>
             <Link href="/register"
@@ -470,18 +479,20 @@ export default function HomePage() {
       {/* ── HOW IT WORKS ── */}
       <section className="py-24 px-6 bg-slate-50" id="how">
         <div className="max-w-5xl mx-auto text-center">
-          <p className="text-indigo-600 font-bold text-sm mb-3 uppercase tracking-widest">איך זה עובד</p>
-          <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">שלושה צעדים לביקורות יותר</h2>
+          <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">איך זה עובד</p>
+          <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">שלושה צעדים לניהול כל הביקורות</h2>
           <p className="text-slate-500 mb-14 max-w-lg mx-auto">ההגדרה לוקחת דקות. התוצאות נמשכות לנצח.</p>
           <div className="grid md:grid-cols-3 gap-6 text-right">
             {[
-              { n:'01', icon:'🏷️', t:'מניחים תג', d:'שמים תג NFC או QR על הדלפק. עובד עם כל סמארטפון, ללא הורדת אפליקציה.' },
-              { n:'02', icon:'📱', t:'לקוח סורק', d:'כל לקוח בוחר בעצמו: לדרג בגוגל, או לשלוח לך הודעה פרטית שרק אתה רואה.' },
-              { n:'03', icon:'📈', t:'הביקורות עולות', d:'הביקורות ב-Google מצטברות, וההודעות הפרטיות מחכות לך באותו דשבורד.' },
+              { n:'01', Icon: Link2, t:'מחברים את Google', d:'מתחברים עם חשבון Google Business של העסק. כל הסניפים שמנוהלים בו נכנסים לדשבורד.' },
+              { n:'02', Icon: Inbox, t:'כל הביקורות במקום אחד', d:'ביקורות מכל הסניפים בדשבורד אחד, עם סינון לפי סניף וביקורות שעוד לא נענו.' },
+              { n:'03', Icon: MessageSquareReply, t:'עונים בקליק', d:'AI מציע תגובה, אתם עורכים ומאשרים, והתגובה מתפרסמת ב-Google. שום תגובה לא מתפרסמת בלי אישור.' },
             ].map(s => (
               <div key={s.n} className="relative bg-white border border-slate-100 rounded-3xl p-8 shadow-sm hover:shadow-md transition">
                 <div className="absolute top-6 left-6 text-slate-100 text-5xl font-black select-none">{s.n}</div>
-                <div className="text-4xl mb-4">{s.icon}</div>
+                <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-4 bg-amber-50 text-amber-600">
+                  <s.Icon size={20} />
+                </div>
                 <h3 className="text-xl font-black text-slate-900 mb-2">{s.t}</h3>
                 <p className="text-slate-500 text-sm leading-relaxed">{s.d}</p>
               </div>
@@ -494,17 +505,17 @@ export default function HomePage() {
       <section className="py-24 px-6" id="features">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-indigo-600 font-bold text-sm mb-3 uppercase tracking-widest">יתרונות</p>
+            <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">יתרונות</p>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900">כל מה שצריך לניהול מוניטין</h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 text-right">
             {[
-              { Icon: TrendingUp,    color:'bg-indigo-50 text-indigo-600',  t:'תגובה ללקוח', d:'הגב למשוב פרטי ישירות מהדשבורד — הלקוח מקבל את תגובתך למייל.' },
+              { Icon: TrendingUp,    color:'bg-amber-50 text-amber-600',  t:'תגובה לביקורות', d:'ענו לביקורות Google ולפניות פרטיות ישירות מהדשבורד, עם הצעת תגובה בעזרת AI.' },
               { Icon: BarChart2,     color:'bg-amber-50 text-amber-600',    t:'אנליטיקה בזמן אמת', d:'עקוב אחר סריקות, קליקים, דירוגים ומקורות ביקורות — הכל בדשבורד.' },
-              { Icon: MessageSquare, color:'bg-emerald-50 text-emerald-600',t:'פידבק פרטי', d:'לקוח שרוצה לשתף הערה פרטית שולח לך הודעה ישירה — לא ביקורת ציבורית.' },
-              { Icon: Zap,           color:'bg-violet-50 text-violet-600',  t:'הגדרה מהירה', d:'קבל את תג ה-NFC או QR בדקות. אין צורך בידע טכני.' },
-              { Icon: Star,          color:'bg-rose-50 text-rose-600',      t:'ריבוי פלטפורמות', d:'גוגל, פייסבוק, אינסטגרם, וואטסאפ, טריפאדווייזור — נהל הכל ממקום אחד.' },
-              { Icon: Shield,        color:'bg-slate-50 text-slate-600',    t:'מאובטח ופרטי', d:'הנתונים שלך מוצפנים לחלוטין. הודעות פרטיות נשארות רק בינך לבין הלקוח.' },
+              { Icon: MessageSquare, color:'bg-emerald-50 text-emerald-600',t:'פנייה ישירה לעסק', d:'לצד הביקורת ב-Google, לקוחות יכולים גם לפנות אליכם ישירות. כל לקוח רואה את אותן אפשרויות.' },
+              { Icon: Zap,           color:'bg-amber-50 text-amber-600',  t:'הגדרה מהירה', d:'קבל את תג ה-NFC או QR בדקות. אין צורך בידע טכני.' },
+              { Icon: Star,          color:'bg-rose-50 text-rose-600',      t:'ריבוי פלטפורמות', d:'גוגל היום. פייסבוק, אינסטגרם, וואטסאפ וטריפאדווייזור בקרוב — הכל ממקום אחד.' },
+              { Icon: Shield,        color:'bg-slate-50 text-slate-600',    t:'מאובטח ופרטי', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
             ].map(f => (
               <div key={f.t} className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${f.color}`}>
@@ -519,7 +530,7 @@ export default function HomePage() {
       </section>
 
       {/* ── STATS ── */}
-      <section className="py-20 px-6 bg-indigo-600">
+      <section className="py-20 px-6 bg-slate-800">
         <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
           {[
             { n:'500+', l:'עסקים פעילים' },
@@ -529,7 +540,7 @@ export default function HomePage() {
           ].map(s => (
             <div key={s.l}>
               <p className="text-4xl font-black mb-1 text-amber-400">{s.n}</p>
-              <p className="text-indigo-200 text-sm">{s.l}</p>
+              <p className="text-slate-300 text-sm">{s.l}</p>
             </div>
           ))}
         </div>
@@ -538,7 +549,7 @@ export default function HomePage() {
       {/* ── PRICING ── */}
       <section className="py-24 px-6 bg-slate-50" id="pricing">
         <div className="max-w-3xl mx-auto text-center">
-          <p className="text-indigo-600 font-bold text-sm mb-3 uppercase tracking-widest">תמחור</p>
+          <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">תמחור</p>
           <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">פשוט ושקוף</h2>
           <p className="text-slate-500 mb-12">צור קשר לקבלת הצעת מחיר מותאמת לעסק שלך</p>
           <div className="grid md:grid-cols-2 gap-6 text-right">
@@ -546,20 +557,20 @@ export default function HomePage() {
               { name:'בסיסי',    price:'צור קשר', features:['קישור NFC/QR יחיד','דשבורד בסיסי','עד 100 סריקות לחודש','תמיכה במייל'],                                           highlight:false },
               { name:'מקצועי', price:'צור קשר', features:['קישורים מרובים','אנליטיקה מתקדמת','סריקות ללא הגבלה','קישורים מותאמים (וולט, אינסטגרם...)','תמיכה מועדפת'], highlight:true  },
             ].map(p => (
-              <div key={p.name} className={`rounded-3xl p-8 border ${p.highlight ? 'bg-indigo-600 border-indigo-500' : 'bg-white border-slate-100 shadow-sm'}`}>
+              <div key={p.name} className={`rounded-3xl p-8 border ${p.highlight ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100 shadow-sm'}`}>
                 <h3 className={`font-black text-xl mb-1 ${p.highlight ? 'text-white' : 'text-slate-900'}`}>{p.name}</h3>
                 <p className={`text-3xl font-black mb-6 ${p.highlight ? 'text-amber-300' : 'text-amber-500'}`}>{p.price}</p>
                 <ul className="flex flex-col gap-2.5 mb-8">
                   {p.features.map(f => (
                     <li key={f} className="flex items-center gap-2 text-sm">
-                      <CheckCircle size={15} className={p.highlight ? 'text-indigo-300' : 'text-emerald-500'} />
-                      <span className={p.highlight ? 'text-indigo-100' : 'text-slate-600'}>{f}</span>
+                      <CheckCircle size={15} className={p.highlight ? 'text-amber-400' : 'text-emerald-500'} />
+                      <span className={p.highlight ? 'text-slate-200' : 'text-slate-600'}>{f}</span>
                     </li>
                   ))}
                 </ul>
                 <Link href="/contact"
                   className={`block text-center py-3 rounded-2xl font-bold text-sm transition ${
-                    p.highlight ? 'bg-amber-400 hover:bg-amber-300 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                    p.highlight ? 'bg-amber-400 hover:bg-amber-300 text-white' : 'bg-slate-800 text-white hover:bg-slate-700'
                   }`}>
                   צור קשר
                 </Link>

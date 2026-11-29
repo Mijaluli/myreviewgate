@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
@@ -11,12 +13,16 @@ const svc = () => createClient(
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
-  const userId = searchParams.get('state')
+  const state = searchParams.get('state')
   const error = searchParams.get('error')
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
 
-  if (error || !code || !userId) {
+  const { data: { user } } = await createRouteHandlerClient({ cookies }).auth.getUser()
+  const userId = user?.id
+  const expected = cookies().get('g_oauth_state')?.value
+
+  if (error || !code || !userId || !state || state !== expected) {
     return NextResponse.redirect(`${siteUrl}/dashboard?google_error=1`)
   }
 
@@ -41,35 +47,6 @@ export async function GET(request) {
 
     const expiresAt = new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000).toISOString()
 
-    // Try to get account and location using new Business Profile API
-    let accountId = null
-    let locationName = null
-    try {
-      const accountsRes = await fetch(
-        'https://mybusinessaccountmanagement.googleapis.com/v1/accounts',
-        { headers: { Authorization: `Bearer ${tokens.access_token}` } }
-      )
-      const accountsData = await accountsRes.json()
-      const account = accountsData.accounts?.[0]
-
-      if (account) {
-        accountId = account.name // e.g. "accounts/123456"
-        const accountId_short = account.name.split('/')[1]
-
-        const locRes = await fetch(
-          `https://mybusinessbusinessinformation.googleapis.com/v1/${account.name}/locations?readMask=name,title`,
-          { headers: { Authorization: `Bearer ${tokens.access_token}` } }
-        )
-        const locData = await locRes.json()
-        const loc = locData.locations?.[0]
-        if (loc) {
-          locationName = loc.name // e.g. "locations/123456"
-        }
-      }
-    } catch (_) {
-      // Location fetch failed — token still saved
-    }
-
     // Get store_id for this user
     const { data: store } = await svc()
       .from('stores')
@@ -87,8 +64,6 @@ export async function GET(request) {
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token ?? null,
       expires_at: expiresAt,
-      google_account_id: accountId,
-      google_location_name: locationName,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'store_id' })
 

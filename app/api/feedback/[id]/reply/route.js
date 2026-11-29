@@ -35,7 +35,7 @@ export async function POST(request, { params }) {
 
   const { error } = await db
     .from('feedback')
-    .update({ owner_reply: reply.trim(), owner_reply_at: new Date().toISOString() })
+    .update({ owner_reply: reply.trim(), owner_reply_at: new Date().toISOString(), owner_reply_by: user.id })
     .eq('id', params.id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

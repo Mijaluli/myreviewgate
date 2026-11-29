@@ -1,18 +1,19 @@
 import './globals.css'
+import { BUSINESS } from '@/lib/business'
 
 export const metadata = {
   verification: {
     google: 'hQ15G145tlT6WojhHJY6qGdTVFJ7jPL2BlzbZigHnuk',
   },
   title: 'myReviewGate – ניהול חוות דעת חכם',
-  description: 'הפוך כל לקוח למדרג. myReviewGate נותן ללקוחות שלך לבחור בין ביקורת בגוגל להודעה פרטית אליך.',
+  description: 'myReviewGate מרכז את ביקורות Google של כל הסניפים במסך אחד, מציע תגובה בעזרת AI, והעסק מאשר ומפרסם.',
   metadataBase: new URL('https://myreviewgate.com'),
   alternates: {
     canonical: 'https://myreviewgate.com',
   },
   openGraph: {
-    title: 'myReviewGate – הפוך כל לקוח למדרג',
-    description: 'שים NFC או QR על הדלפק. הלקוח בוחר: ביקורת בגוגל, או משוב פרטי אליך.',
+    title: 'myReviewGate – כל הביקורות מכל הסניפים במקום אחד',
+    description: 'ניהול ותגובה לביקורות Google לרשתות ולעסקים מרובי סניפים, עם טיוטות תגובה בעזרת AI.',
     url: 'https://myreviewgate.com',
     siteName: 'myReviewGate',
     locale: 'he_IL',
@@ -21,8 +22,8 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'myReviewGate – הפוך כל לקוח למדרג',
-    description: 'שים NFC או QR על הדלפק. הלקוח בוחר: ביקורת בגוגל, או משוב פרטי.',
+    title: 'myReviewGate – כל הביקורות מכל הסניפים במקום אחד',
+    description: 'ניהול ותגובה לביקורות Google לרשתות ולעסקים מרובי סניפים, עם טיוטות תגובה בעזרת AI.',
     images: ['/opengraph-image'],
   },
 }
@@ -33,7 +34,10 @@ const organizationSchema = {
   name: 'myReviewGate',
   url: 'https://myreviewgate.com',
   logo: 'https://myreviewgate.com/icon.svg',
-  sameAs: ['https://myreviewgate.com'],
+  legalName: BUSINESS.legalName,
+  email: BUSINESS.email,
+  telephone: BUSINESS.phone,
+  address: BUSINESS.address,
 }
 
 export default function RootLayout({ children }) {
