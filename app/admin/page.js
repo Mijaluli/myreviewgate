@@ -842,22 +842,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Privacy policy */}
-            <div className="card p-6">
-              <h3 className="font-black text-slate-800 mb-3">מדיניות פרטיות (תוכן עברית)</h3>
-              <textarea rows={10} value={siteSettings.privacy_policy_he ?? ''}
-                onChange={e => setSiteSettings(s => ({ ...s, privacy_policy_he: e.target.value }))}
-                className="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-y font-mono" />
-            </div>
-
-            {/* Terms */}
-            <div className="card p-6">
-              <h3 className="font-black text-slate-800 mb-3">תקנון שימוש (תוכן עברית)</h3>
-              <textarea rows={10} value={siteSettings.terms_he ?? ''}
-                onChange={e => setSiteSettings(s => ({ ...s, terms_he: e.target.value }))}
-                className="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-y font-mono" />
-            </div>
-
             <button onClick={saveSettings} disabled={settingsSaving}
               className="self-start flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white font-black px-6 py-3 rounded-xl transition shadow-sm shadow-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
               {settingsSaving ? 'שומר...' : settingsSaved ? <><CheckCircle size={15} /> נשמר!</> : <><Save size={15} /> שמור הגדרות</>}

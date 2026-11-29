@@ -1,20 +1,8 @@
-import { createClient } from '@supabase/supabase-js'
 import PublicHeader from '@/components/PublicHeader'
 import SiteFooter from '@/components/SiteFooter'
 
 // Server-rendered so Google's reviewers and crawler see the full text without running JS.
-async function savedText(key) {
-  try {
-    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
-    const { data } = await db.from('site_settings').select('value').eq('key', key).single()
-    return data?.value?.trim() || null
-  } catch {
-    return null
-  }
-}
-
-export default async function LegalPage({ title, settingKey, fallbackHe, englishTitle, english }) {
-  const he = (await savedText(settingKey)) ?? fallbackHe
+export default function LegalPage({ title, he, englishTitle, english }) {
   return (
     <div className="min-h-screen bg-[#f7f6f3] flex flex-col" dir="rtl">
       <PublicHeader />
