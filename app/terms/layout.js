@@ -1,5 +1,5 @@
 export const metadata = {
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
 }
 
 export default function TermsLayout({ children }) {

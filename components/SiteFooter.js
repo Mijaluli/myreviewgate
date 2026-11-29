@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { BUSINESS } from '@/lib/business'
 
 export default function SiteFooter({ dir = 'rtl' }) {
   return (
@@ -15,9 +16,9 @@ export default function SiteFooter({ dir = 'rtl' }) {
           <Link href="/accessibility" className="hover:text-slate-200 transition">הצהרת נגישות</Link>
           <Link href="/contact"       className="hover:text-slate-200 transition">צור קשר</Link>
         </nav>
-        <p className="text-xs text-slate-500 whitespace-nowrap">
-          © {new Date().getFullYear()} myReviewGate
-        </p>
+        <div className="text-xs text-slate-500 text-center sm:text-left leading-relaxed">
+          <p dir="ltr">{BUSINESS.email} · {BUSINESS.phone} · © {new Date().getFullYear()} {BUSINESS.brand}</p>
+        </div>
       </div>
     </footer>
   )
