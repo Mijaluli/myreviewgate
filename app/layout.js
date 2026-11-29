@@ -34,10 +34,8 @@ const organizationSchema = {
   name: 'myReviewGate',
   url: 'https://myreviewgate.com',
   logo: 'https://myreviewgate.com/icon.svg',
-  legalName: BUSINESS.legalName,
   email: BUSINESS.email,
   telephone: BUSINESS.phone,
-  address: BUSINESS.address,
 }
 
 export default function RootLayout({ children }) {

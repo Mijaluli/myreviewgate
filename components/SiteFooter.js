@@ -17,7 +17,6 @@ export default function SiteFooter({ dir = 'rtl' }) {
           <Link href="/contact"       className="hover:text-slate-200 transition">צור קשר</Link>
         </nav>
         <div className="text-xs text-slate-500 text-center sm:text-left leading-relaxed">
-          <p>{BUSINESS.legalName} · {BUSINESS.companyId} · {BUSINESS.address}</p>
           <p dir="ltr">{BUSINESS.email} · {BUSINESS.phone} · © {new Date().getFullYear()} {BUSINESS.brand}</p>
         </div>
       </div>
