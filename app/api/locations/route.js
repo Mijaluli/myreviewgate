@@ -25,13 +25,13 @@ export async function GET() {
     .eq('store_id', store.id)
     .order('created_at', { ascending: true })
 
-  // For each location, get review counts
-  const enriched = await Promise.all((locations ?? []).map(async (loc) => {
-    const [{ count: privateCount }, { count: googleCount }] = await Promise.all([
-      svc().from('feedback').select('*', { count: 'exact', head: true }).eq('location_id', loc.id),
-      svc().from('google_reviews').select('*', { count: 'exact', head: true }).eq('location_id', loc.id),
-    ])
-    return { ...loc, private_review_count: privateCount ?? 0, google_review_count_local: googleCount ?? 0 }
+  const { data: counts, error: countErr } = await svc().rpc('branch_review_counts', { p_store_id: store.id })
+  if (countErr) return NextResponse.json({ error: countErr.message }, { status: 500 })
+  const byId = Object.fromEntries((counts ?? []).map(c => [c.location_id, c]))
+  const enriched = (locations ?? []).map(loc => ({
+    ...loc,
+    private_review_count: Number(byId[loc.id]?.private_count ?? 0),
+    google_review_count_local: Number(byId[loc.id]?.google_count ?? 0),
   }))
 
   return NextResponse.json({

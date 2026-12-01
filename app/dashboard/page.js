@@ -269,6 +269,7 @@ function DashboardPage() {
   const [googleBanner,     setGoogleBanner]     = useState(null) // 'connected' | 'error'
   const [locations,        setLocations]        = useState([])
   const [chainInfo,        setChainInfo]        = useState(null)
+  const [onlyUnanswered,   setOnlyUnanswered]   = useState(false)
   const [googleLocations,  setGoogleLocations]  = useState(null) // the Google account's locations, for linking branches
   const [selectedLocation, setSelectedLocation] = useState(null) // null = all chain
   const [showAddLocation,  setShowAddLocation]  = useState(false)
@@ -1316,7 +1317,8 @@ function DashboardPage() {
             const allReviews = [
               ...baseGR.map(r => ({ ...r, source: 'google' })),
               ...baseFB.map(f => ({ ...f, source: 'private' })),
-            ].sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
+            ].filter(r => !onlyUnanswered || !r.owner_reply)
+              .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
 
             return (
               <div className="flex flex-col gap-4 max-w-5xl">
@@ -1342,7 +1344,13 @@ function DashboardPage() {
                 {/* Unified list */}
                 <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-black text-slate-800">כל הביקורות</h3>
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-black text-slate-800">כל הביקורות</h3>
+                      <button onClick={() => setOnlyUnanswered(v => !v)}
+                        className={`text-xs font-bold rounded-lg px-3 py-1.5 border transition ${onlyUnanswered ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                        ללא מענה בלבד
+                      </button>
+                    </div>
                     {allReviews.length > 0 && (
                       <button
                         onClick={() => downloadReviewsCSV(allReviews, `ביקורות-${store.slug}-${new Date().toISOString().slice(0,10)}.csv`)}
