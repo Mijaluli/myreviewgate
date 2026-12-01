@@ -3,6 +3,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { svc } from '@/lib/google'
+import { storeAccess, canAct } from '@/lib/access'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,11 +25,11 @@ export async function POST(request) {
   const table = source === 'google' ? 'google_reviews' : source === 'private' ? 'feedback' : null
   if (!table || !id) return NextResponse.json({ error: 'bad request' }, { status: 400 })
 
-  const { data: store } = await supabase.from('stores').select('id, name').eq('user_id', user.id).single()
-  if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  const access = await storeAccess(supabase, user.id)
+  if (!access) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
 
   const { data: review } = await svc().from(table).select('*').eq('id', id).single()
-  if (!review || review.store_id !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!canAct(access, review)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const text = (review.comment ?? '').slice(0, 4000)
   const name = (review.author_name ?? '').split(' ')[0]
@@ -44,7 +45,7 @@ export async function POST(request) {
       system: SYSTEM,
       messages: [{
         role: 'user',
-        content: `Business: ${store.name}\n${review.location_title ? `Branch: ${review.location_title}\n` : ''}Reviewer first name: ${name || 'unknown'}\nRating: ${review.rating ?? 'none'} of 5\nReview:\n${text || '(no text)'}`,
+        content: `Business: ${access.storeName}\n${review.location_title ? `Branch: ${review.location_title}\n` : ''}Reviewer first name: ${name || 'unknown'}\nRating: ${review.rating ?? 'none'} of 5\nReview:\n${text || '(no text)'}`,
       }],
     })
     if (msg.stop_reason === 'refusal') return NextResponse.json({ error: 'לא ניתן לנסח תגובה לביקורת הזו' }, { status: 422 })

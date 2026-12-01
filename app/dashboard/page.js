@@ -256,8 +256,7 @@ function DashboardPage() {
   const [googleSyncing,    setGoogleSyncing]    = useState(false)
   const [googleRating,     setGoogleRating]     = useState(null)
   const [googleTotal,      setGoogleTotal]      = useState(null)
-  const [placeId,          setPlaceId]          = useState('')
-  const [placeIdMsg,       setPlaceIdMsg]       = useState(null)
+  const [googleSyncMsg,    setGoogleSyncMsg]    = useState(null)
   const [instagramConnected, setInstagramConnected] = useState(false)
   const [instagramUsername,  setInstagramUsername]  = useState(null)
   const [instagramFollowers, setInstagramFollowers] = useState(null)
@@ -363,6 +362,9 @@ function DashboardPage() {
         ])
         setFeedback(fbData ?? [])
         setEvents(evData ?? [])
+        const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+        setGoogleConnected(gr.connected ?? false)
+        setGoogleReviews(gr.reviews ?? [])
       }
       return
     }
@@ -386,8 +388,6 @@ function DashboardPage() {
           setGoogleTotal(d.google_review_count ?? null)
         })
         .catch(() => {})
-
-      if (storeData.google_place_id) setPlaceId(storeData.google_place_id)
 
       fetch('/api/instagram/sync', { cache: 'no-store' })
         .then(r => r.json())
@@ -436,31 +436,6 @@ function DashboardPage() {
     }
   }
 
-  async function syncGoogleReviews() {
-    if (!store || googleSyncing || !placeId) return
-    setGoogleSyncing(true)
-    setPlaceIdMsg(null)
-    try {
-      const res = await fetch('/api/google/places-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ place_id: placeId }),
-      })
-      const d = await res.json()
-      if (res.ok) {
-        setGoogleConnected(true)
-        setPlaceIdMsg({ ok: true, text: `נמשכו ${d.synced} ביקורות${d.business_name ? ` מ-${d.business_name}` : ''}${d.overall_rating ? ` · דירוג ${d.overall_rating}★ מתוך ${d.total_reviews} ביקורות` : ''}` })
-        const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
-        setGoogleReviews(gr.reviews ?? [])
-        setGoogleRating(gr.google_rating ?? null)
-        setGoogleTotal(gr.google_review_count ?? null)
-      } else {
-        setPlaceIdMsg({ ok: false, text: d.error ?? 'שגיאה' })
-      }
-    } finally {
-      setGoogleSyncing(false)
-    }
-  }
   async function syncInstagram() {
     if (instagramSyncing) return
     setInstagramSyncing(true)
@@ -773,8 +748,10 @@ function DashboardPage() {
                     <button
                       onClick={async () => {
                         setGoogleSyncing(true)
+                        setGoogleSyncMsg(null)
                         try {
-                          await fetch('/api/google/oauth-sync', { method: 'POST' })
+                          const s = await fetch('/api/google/oauth-sync', { method: 'POST' })
+                          if (!s.ok) setGoogleSyncMsg(await s.json().catch(() => ({})))
                           const d = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
                           setGoogleReviews(d.reviews ?? [])
                           setGoogleRating(d.google_rating ?? null)
@@ -795,15 +772,17 @@ function DashboardPage() {
                         setGoogleReviews([])
                         setGoogleRating(null)
                         setGoogleTotal(null)
-                        setPlaceId('')
-                        setPlaceIdMsg(null)
+                        setGoogleSyncMsg(null)
                       }}
                       className="text-xs text-slate-400 hover:text-red-500 transition flex-shrink-0 underline">
                       התנתק
                     </button>
                   </div>
-                  {placeIdMsg && (
-                    <p className={`text-xs mt-2 font-semibold ${placeIdMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{placeIdMsg.text}</p>
+                  {googleSyncMsg && (
+                    <p className="text-xs mt-2 font-semibold text-red-500">
+                      {googleSyncMsg.error ?? 'הסנכרון נכשל'}
+                      {googleSyncMsg.reconnect && <> · <a href="/api/google/auth" className="underline">התחברו מחדש</a></>}
+                    </p>
                   )}
                 </div>
               )}

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { sendPasswordResetEmail } from '@/lib/email'
 
 export async function POST(request) {
   const { email } = await request.json()
@@ -10,14 +11,16 @@ export async function POST(request) {
     process.env.SUPABASE_SERVICE_ROLE_KEY
   )
 
-  // Supabase sends the reset email automatically (via our custom Gmail SMTP in dashboard)
-  await admin.auth.admin.generateLink({
+  // generateLink only creates the link; we send it ourselves. It errors for unknown emails, which we don't reveal.
+  const { data, error } = await admin.auth.admin.generateLink({
     type: 'recovery',
     email,
     options: {
       redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/reset-password`,
     },
   })
+  if (error) console.warn('password reset link failed', error.message)
+  else await sendPasswordResetEmail({ email, resetLink: data.properties.action_link })
 
   // Always return OK — don't expose whether the email exists
   return NextResponse.json({ ok: true })

@@ -22,7 +22,9 @@ export async function POST(request) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { storeId, status, blockedReason } = await request.json()
-  if (!storeId || !status) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  if (!storeId || !['pending', 'approved', 'suspended', 'rejected'].includes(status)) {
+    return NextResponse.json({ error: 'Missing or invalid fields' }, { status: 400 })
+  }
 
   const update = { status }
   if (status === 'suspended') update.blocked_reason = blockedReason || null

@@ -72,7 +72,7 @@ export async function DELETE(request) {
 
   // Clear location_id for all managers of this location
   await svc().from('profiles')
-    .update({ location_id: null, role: null })
+    .update({ location_id: null, role: 'customer' })
     .eq('location_id', location_id)
     .eq('role', 'branch_manager')
 

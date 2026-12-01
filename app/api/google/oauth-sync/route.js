@@ -22,6 +22,7 @@ export async function POST() {
     return NextResponse.json(result)
   } catch (err) {
     console.error('google sync failed', store.id, err)
+    if (err.reconnect) return NextResponse.json({ error: 'החיבור ל-Google פג. התחברו מחדש', reconnect: true }, { status: 401 })
     return NextResponse.json({ error: 'הסנכרון עם Google נכשל' }, { status: 502 })
   }
 }
