@@ -269,6 +269,7 @@ function DashboardPage() {
   const [googleBanner,     setGoogleBanner]     = useState(null) // 'connected' | 'error'
   const [locations,        setLocations]        = useState([])
   const [chainInfo,        setChainInfo]        = useState(null)
+  const [googleLocations,  setGoogleLocations]  = useState(null) // the Google account's locations, for linking branches
   const [selectedLocation, setSelectedLocation] = useState(null) // null = all chain
   const [showAddLocation,  setShowAddLocation]  = useState(false)
   const [locationForm,     setLocationForm]     = useState({ name: '', suffix: '', address: '', google_review_url: '' })
@@ -286,7 +287,8 @@ function DashboardPage() {
       setGoogleBanner('connected')
       setTimeout(() => setGoogleBanner(null), 5000)
       window.history.replaceState({}, '', '/dashboard')
-      fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      const firstSync = searchParams.get('sync') === '1' ? fetch('/api/google/oauth-sync', { method: 'POST' }) : Promise.resolve()
+      firstSync.catch(() => {}).then(() => fetch('/api/google/reviews', { cache: 'no-store' })).then(r => r.json()).then(d => {
         setGoogleConnected(d.connected ?? false)
         setGoogleReviews(d.reviews ?? [])
         setGoogleRating(d.google_rating ?? null)
@@ -402,6 +404,11 @@ function DashboardPage() {
         .then(r => r.json())
         .then(d => { setLocations(d.locations ?? []); setChainInfo(d.chain ?? null) })
         .catch(() => {})
+
+      if (storeData.type === 'chain') fetch('/api/google/locations', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => setGoogleLocations(d.locations ?? null))
+        .catch(() => {})
     }
   }, [user, supabase])
 
@@ -475,6 +482,15 @@ function DashboardPage() {
     } finally {
       setLocationSaving(false)
     }
+  }
+
+  async function handleLinkGoogle(id, path) {
+    const res = await fetch(`/api/locations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ google_location_name: path || null }),
+    })
+    if (res.ok) setLocations(prev => prev.map(l => l.id === id ? { ...l, google_location_name: path || null } : l))
   }
 
   async function handleDeleteLocation(id) {
@@ -1229,12 +1245,16 @@ function DashboardPage() {
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {locations.map(loc => (
+                  {/* Weakest Google rating first; branches without one last. */}
+                  {[...locations].sort((a, b) => (a.google_rating ?? 6) - (b.google_rating ?? 6)).map(loc => (
                     <div key={loc.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col gap-3">
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="font-black text-slate-900 text-sm">{loc.name}</p>
                           {loc.address && <p className="text-[11px] text-slate-400 mt-0.5">{loc.address}</p>}
+                          {loc.google_rating != null && (
+                            <p className="text-[11px] font-bold text-amber-600 mt-0.5">★ {loc.google_rating} ({(loc.google_review_count ?? 0).toLocaleString()} ב-Google)</p>
+                          )}
                         </div>
                         <button onClick={() => handleDeleteLocation(loc.id)}
                           className="text-slate-200 hover:text-red-400 transition flex-shrink-0">
@@ -1257,6 +1277,17 @@ function DashboardPage() {
                           <p className="text-[9px] text-slate-400 font-medium">Google</p>
                         </div>
                       </div>
+
+                      {/* Which Google location this branch is; empty = not found in the connected account */}
+                      {googleLocations && (
+                        <select value={loc.google_location_name ?? ''} onChange={e => handleLinkGoogle(loc.id, e.target.value)}
+                          className={`text-[11px] rounded-xl border px-2 py-1.5 ${loc.google_location_name ? 'border-slate-200 text-slate-600' : 'border-red-200 bg-red-50 text-red-600'}`}>
+                          <option value="">לא נמצא בחשבון Google — בחרו ידנית</option>
+                          {googleLocations
+                            .filter(g => g.path === loc.google_location_name || !locations.some(l => l.google_location_name === g.path))
+                            .map(g => <option key={g.path} value={g.path}>{[g.title, g.street, g.city].filter(Boolean).join(' · ')}</option>)}
+                        </select>
+                      )}
 
                       {/* NFC link */}
                       <div className="flex items-center gap-2 bg-amber-50 rounded-xl px-3 py-2">
