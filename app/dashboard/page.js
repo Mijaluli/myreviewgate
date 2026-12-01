@@ -9,6 +9,7 @@ import {
   MapPin, Plus, Trash2, X, Mail, Send,
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
+import ReplyProfile from '@/components/ReplyProfile'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
 
@@ -289,6 +290,8 @@ function DashboardPage() {
       setTimeout(() => setGoogleBanner(null), 5000)
       window.history.replaceState({}, '', '/dashboard')
       const firstSync = searchParams.get('sync') === '1' ? fetch('/api/google/oauth-sync', { method: 'POST' }) : Promise.resolve()
+      fetch('/api/reply-profile', { method: 'POST' }).then(r => r.ok ? r.json() : null)
+        .then(d => d && setStore(s => s ? { ...s, reply_profile: d.profile } : s)).catch(() => {})
       firstSync.catch(() => {}).then(() => fetch('/api/google/reviews', { cache: 'no-store' })).then(r => r.json()).then(d => {
         setGoogleConnected(d.connected ?? false)
         setGoogleReviews(d.reviews ?? [])
@@ -485,13 +488,13 @@ function DashboardPage() {
     }
   }
 
-  async function handleLinkGoogle(id, path) {
+  async function handleUpdateLocation(id, fields) {
     const res = await fetch(`/api/locations/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ google_location_name: path || null }),
+      body: JSON.stringify(fields),
     })
-    if (res.ok) setLocations(prev => prev.map(l => l.id === id ? { ...l, google_location_name: path || null } : l))
+    if (res.ok) setLocations(prev => prev.map(l => l.id === id ? { ...l, ...fields } : l))
   }
 
   async function handleDeleteLocation(id) {
@@ -698,6 +701,13 @@ function DashboardPage() {
               <Check size={16} className="text-emerald-600 flex-shrink-0" />
               חשבון Google Business חובר בהצלחה! הביקורות נמשכות...
             </div>
+          )}
+          {!isBranchManager && store?.reply_profile && !store.reply_profile_approved_at && (
+            <button onClick={() => setActiveTab('settings')}
+              className="mb-4 w-full text-right flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-3.5 text-amber-800 text-sm font-semibold hover:bg-amber-100 transition">
+              <AlertCircle size={16} className="text-amber-600 flex-shrink-0" />
+              הכנו לכם פרופיל תגובות ל-AI, בדקו ואשרו (2 דקות)
+            </button>
           )}
           {googleBanner === 'error' && (
             <div className="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 rounded-2xl px-5 py-3.5 text-red-800 text-sm font-semibold">
@@ -1253,6 +1263,9 @@ function DashboardPage() {
                         <div>
                           <p className="font-black text-slate-900 text-sm">{loc.name}</p>
                           {loc.address && <p className="text-[11px] text-slate-400 mt-0.5">{loc.address}</p>}
+                          <input defaultValue={loc.phone ?? ''} placeholder="טלפון הסניף" dir="ltr"
+                            onBlur={e => e.target.value !== (loc.phone ?? '') && handleUpdateLocation(loc.id, { phone: e.target.value || null })}
+                            className="text-[11px] text-slate-500 mt-1 px-2 py-1 rounded-lg border border-slate-100 w-36 focus:outline-none focus:ring-1 focus:ring-amber-400" />
                           {loc.google_rating != null && (
                             <p className="text-[11px] font-bold text-amber-600 mt-0.5">★ {loc.google_rating} ({(loc.google_review_count ?? 0).toLocaleString()} ב-Google)</p>
                           )}
@@ -1281,7 +1294,7 @@ function DashboardPage() {
 
                       {/* Which Google location this branch is; empty = not found in the connected account */}
                       {googleLocations && (
-                        <select value={loc.google_location_name ?? ''} onChange={e => handleLinkGoogle(loc.id, e.target.value)}
+                        <select value={loc.google_location_name ?? ''} onChange={e => handleUpdateLocation(loc.id, { google_location_name: e.target.value || null })}
                           className={`text-[11px] rounded-xl border px-2 py-1.5 ${loc.google_location_name ? 'border-slate-200 text-slate-600' : 'border-red-200 bg-red-50 text-red-600'}`}>
                           <option value="">לא נמצא בחשבון Google — בחרו ידנית</option>
                           {googleLocations
@@ -1418,9 +1431,18 @@ function DashboardPage() {
                                       ביטול
                                     </button>
                                   </div>
+                                  {!isBranchManager && (store?.reply_profile_approved_at ? (
+                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-slate-400 hover:underline text-right">
+                                      נכתב לפי פרופיל התגובות שלכם · עריכה
+                                    </button>
+                                  ) : (
+                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-amber-600 hover:underline text-right">
+                                      השלימו פרופיל תגובות כדי שה-AI ידע טלפון וחתימה
+                                    </button>
+                                  ))}
                                 </div>
                               ) : (
-                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
+                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft(''); handleSuggestReply(r) }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
                                   {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
                                 </button>
@@ -1552,6 +1574,10 @@ function DashboardPage() {
                   <Edit2 size={14}/> ערוך פרטים
                 </button>
               </div>
+              {!isBranchManager && (
+                <ReplyProfile key={store.reply_profile ? 'filled' : 'empty'} store={store} supabase={supabase}
+                  onSaved={u => setStore(s => ({ ...s, ...u }))} />
+              )}
             </div>
           )}
 

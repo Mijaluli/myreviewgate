@@ -16,6 +16,7 @@ Rules:
 - 2 to 4 sentences, warm and professional, no emojis, no hashtags.
 - Thank the customer. For a complaint: apologise once, address the specific issue, and invite them to contact the branch. Never admit legal fault, promise compensation, or invent facts, policies or names.
 - Don't repeat the customer's full name; a first name is fine.
+- If a reply profile is given: sign with its signature, use its contact line when inviting contact, match its tone, mention only what it allows and nothing it forbids. Past replies show style only; never copy facts from them.
 - Output only the reply text.`
 
 // POST /api/reviews/draft { source: 'google' | 'private', id } → { draft }
@@ -45,6 +46,22 @@ export async function POST(request) {
   const text = (review.comment ?? '').slice(0, 4000)
   const name = (review.author_name ?? '').split(' ')[0]
 
+  // The owner-approved profile, the branch phone, and the business's own recent Google replies as style examples.
+  const [{ data: store }, { data: branch }, { data: past }] = await Promise.all([
+    svc().from('stores').select('reply_profile, reply_profile_approved_at').eq('id', access.storeId).single(),
+    review.location_id ? svc().from('locations').select('phone').eq('id', review.location_id).maybeSingle() : Promise.resolve({ data: null }),
+    svc().from('google_reviews').select('owner_reply').eq('store_id', access.storeId).not('owner_reply', 'is', null)
+      .order('owner_reply_at', { ascending: false }).limit(5),
+  ])
+  const p = store?.reply_profile_approved_at ? store.reply_profile : null
+  const profile = p ? `\n\nReply profile (approved by the business):
+Signature: ${p.signature || '-'}
+Contact line: ${p.contact || '-'}${branch?.phone ? `\nBranch phone: ${branch.phone}` : ''}
+Tone: ${p.tone || '-'}
+May mention: ${p.may_mention || '-'}
+Never say: ${p.avoid || '-'}` : ''
+  const examples = past?.length ? `\n\nPast replies by this business (style only):\n${past.map(r => `- ${r.owner_reply.slice(0, 600)}`).join('\n')}` : ''
+
   try {
     const client = new Anthropic()
     const msg = await client.beta.messages.create({
@@ -56,7 +73,7 @@ export async function POST(request) {
       system: SYSTEM,
       messages: [{
         role: 'user',
-        content: `Business: ${access.storeName}\n${review.location_title ? `Branch: ${review.location_title}\n` : ''}Reviewer first name: ${name || 'unknown'}\nRating: ${review.rating ?? 'none'} of 5\nReview:\n${text || '(no text)'}`,
+        content: `Business: ${access.storeName}\n${review.location_title ? `Branch: ${review.location_title}\n` : ''}Reviewer first name: ${name || 'unknown'}\nRating: ${review.rating ?? 'none'} of 5\nReview:\n${text || '(no text)'}${profile}${examples}`,
       }],
     })
     if (msg.stop_reason === 'refusal') return NextResponse.json({ error: 'לא ניתן לנסח תגובה לביקורת הזו' }, { status: 422 })

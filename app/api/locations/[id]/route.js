@@ -28,7 +28,7 @@ export async function DELETE(request, { params }) {
   return NextResponse.json({ ok: true })
 }
 
-// PATCH /api/locations/[id] — update name/address/google_review_url/linked Google location
+// PATCH /api/locations/[id] — update name/address/google_review_url/linked Google location/phone
 export async function PATCH(request, { params }) {
   const supabase = createRouteHandlerClient({ cookies })
   const { data: { user } } = await supabase.auth.getUser()
@@ -41,7 +41,7 @@ export async function PATCH(request, { params }) {
   if (!loc || loc.store_id !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const body = await request.json()
-  const allowed = ['name', 'address', 'google_review_url', 'google_location_name']
+  const allowed = ['name', 'address', 'google_review_url', 'google_location_name', 'phone']
   const updates = Object.fromEntries(Object.entries(body).filter(([k]) => allowed.includes(k)))
   if (updates.google_location_name !== undefined && updates.google_location_name !== null
       && !/^accounts\/[^/]+\/locations\/[^/]+$/.test(updates.google_location_name)) {
