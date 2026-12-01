@@ -292,8 +292,6 @@ function DashboardPage() {
       setTimeout(() => setGoogleBanner(null), 5000)
       window.history.replaceState({}, '', '/dashboard')
       const firstSync = searchParams.get('sync') === '1' ? fetch('/api/google/oauth-sync', { method: 'POST' }) : Promise.resolve()
-      fetch('/api/reply-profile', { method: 'POST' }).then(r => r.ok ? r.json() : null)
-        .then(d => d && setStore(s => s ? { ...s, reply_profile: d.profile } : s)).catch(() => {})
       firstSync.catch(() => {}).then(() => fetch('/api/google/reviews', { cache: 'no-store' })).then(r => r.json()).then(d => {
         setGoogleConnected(d.connected ?? false)
         setGoogleReviews(d.reviews ?? [])
@@ -704,13 +702,6 @@ function DashboardPage() {
               <Check size={16} className="text-emerald-600 flex-shrink-0" />
               חשבון Google Business חובר בהצלחה! הביקורות נמשכות...
             </div>
-          )}
-          {!isBranchManager && store?.reply_profile && !store.reply_profile_approved_at && (
-            <button onClick={() => setActiveTab('settings')}
-              className="mb-4 w-full text-right flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-3.5 text-amber-800 text-sm font-semibold hover:bg-amber-100 transition">
-              <AlertCircle size={16} className="text-amber-600 flex-shrink-0" />
-              הכנו לכם פרופיל תגובות ל-AI, בדקו ואשרו (2 דקות)
-            </button>
           )}
           {googleBanner === 'error' && (
             <div className="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 rounded-2xl px-5 py-3.5 text-red-800 text-sm font-semibold">
@@ -1434,7 +1425,7 @@ function DashboardPage() {
                                       ביטול
                                     </button>
                                   </div>
-                                  {!isBranchManager && (store?.reply_profile_approved_at ? (
+                                  {!isBranchManager && (store?.reply_profile ? (
                                     <button onClick={() => setActiveTab('settings')} className="text-[11px] text-slate-400 hover:underline text-right">
                                       נכתב לפי פרופיל התגובות שלכם · עריכה
                                     </button>
@@ -1578,7 +1569,7 @@ function DashboardPage() {
                 </button>
               </div>
               {!isBranchManager && (
-                <ReplyProfile key={store.reply_profile ? 'filled' : 'empty'} store={store} supabase={supabase}
+                <ReplyProfile store={store} supabase={supabase}
                   onSaved={u => setStore(s => ({ ...s, ...u }))} />
               )}
             </div>

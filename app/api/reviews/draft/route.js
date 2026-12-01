@@ -51,15 +51,15 @@ export async function POST(request) {
   const text = (review.comment ?? '').slice(0, 4000)
   const name = (review.author_name ?? '').split(' ')[0]
 
-  // The owner-approved profile, the branch phone, and the business's own recent Google replies as style examples.
+  // The owner's reply profile, the branch phone, and the business's own recent Google replies as style examples.
   const [{ data: store }, { data: branch }, { data: past }] = await Promise.all([
-    svc().from('stores').select('reply_profile, reply_profile_approved_at').eq('id', access.storeId).single(),
+    svc().from('stores').select('reply_profile').eq('id', access.storeId).single(),
     review.location_id ? svc().from('locations').select('phone').eq('id', review.location_id).maybeSingle() : Promise.resolve({ data: null }),
     svc().from('google_reviews').select('owner_reply').eq('store_id', access.storeId).not('owner_reply', 'is', null)
       .order('owner_reply_at', { ascending: false }).limit(5),
   ])
-  const p = store?.reply_profile_approved_at ? store.reply_profile : null
-  const profile = p ? `\n\nReply profile (approved by the business):
+  const p = store?.reply_profile
+  const profile = p ? `\n\nReply profile (written by the business):
 Signature: ${p.signature || '-'}
 Contact line: ${p.contact || '-'}${branch?.phone ? `\nBranch phone: ${branch.phone}` : ''}
 Tone: ${p.tone || '-'}
