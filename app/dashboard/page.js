@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, Suspense } from 'react'
+import { useEffect, useRef, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import {
@@ -278,6 +278,8 @@ function DashboardPage() {
   const [locationSaving,   setLocationSaving]   = useState(false)
   const [locationMsg,      setLocationMsg]      = useState(null)
   const [replyOpenId,      setReplyOpenId]      = useState(null)
+  const replyOpenRef = useRef(null)
+  useEffect(() => { replyOpenRef.current = replyOpenId }, [replyOpenId])
   const [replyDraft,       setReplyDraft]       = useState('')
   const [replySaving,      setReplySaving]      = useState(false)
   const [supportForm,      setSupportForm]      = useState({ category: 'טכני', message: '' })
@@ -503,7 +505,7 @@ function DashboardPage() {
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
-  async function handleSuggestReply(r) {
+  async function handleSuggestReply(r, { keepTyped = false } = {}) {
     setReplySaving(true)
     try {
       const res = await fetch('/api/reviews/draft', {
@@ -512,7 +514,8 @@ function DashboardPage() {
         body: JSON.stringify({ source: r.source, id: r.id }),
       })
       const d = await res.json()
-      if (res.ok) setReplyDraft(d.draft)
+      // The box may have moved to another review, or the user started typing, while the AI was writing.
+      if (res.ok && replyOpenRef.current === r.id) setReplyDraft(prev => keepTyped && prev.trim() ? prev : d.draft)
       else alert(`שגיאה: ${d.error}`)
     } finally {
       setReplySaving(false)
@@ -1442,7 +1445,7 @@ function DashboardPage() {
                                   ))}
                                 </div>
                               ) : (
-                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft(''); handleSuggestReply(r) }}
+                                <button onClick={() => { setReplyOpenId(r.id); replyOpenRef.current = r.id; setReplyDraft(''); handleSuggestReply(r, { keepTyped: true }) }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
                                   {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
                                 </button>

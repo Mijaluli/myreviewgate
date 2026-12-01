@@ -36,12 +36,17 @@ export async function POST(request) {
   if (!canAct(access, review)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const since = new Date(Date.now() - 86_400_000).toISOString()
-  const { count: used } = await svc().from('ai_drafts').select('*', { count: 'exact', head: true })
+  const { count: used, error: capErr } = await svc().from('ai_drafts').select('*', { count: 'exact', head: true })
     .eq('store_id', access.storeId).gte('created_at', since)
-  if ((used ?? 0) >= DAILY_DRAFTS_PER_STORE) {
+  const { error: logErr } = capErr ? {} : await svc().from('ai_drafts').insert({ store_id: access.storeId })
+  // The cap fails closed: no count, no draft.
+  if (capErr || logErr) {
+    console.error('ai draft cap check failed', access.storeId, capErr ?? logErr)
+    return NextResponse.json({ error: 'ה-AI לא זמין כרגע, נסו שוב' }, { status: 503 })
+  }
+  if (used >= DAILY_DRAFTS_PER_STORE) {
     return NextResponse.json({ error: 'הגעתם למכסת הניסוחים היומית, נסו שוב מחר' }, { status: 429 })
   }
-  await svc().from('ai_drafts').insert({ store_id: access.storeId })
 
   const text = (review.comment ?? '').slice(0, 4000)
   const name = (review.author_name ?? '').split(' ')[0]

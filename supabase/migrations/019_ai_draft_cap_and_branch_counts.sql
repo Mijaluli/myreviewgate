@@ -19,3 +19,4 @@ returns table (location_id uuid, private_count bigint, google_count bigint) as $
   where l.store_id = p_store_id;
 $$ language sql stable security definer set search_path = public;
 revoke execute on function public.branch_review_counts(uuid) from public, anon, authenticated;
+grant execute on function public.branch_review_counts(uuid) to service_role;
