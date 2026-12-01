@@ -67,7 +67,7 @@ export async function GET(request) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'store_id' })
 
-    return NextResponse.redirect(`${siteUrl}/dashboard?google_connected=1`)
+    return NextResponse.redirect(`${siteUrl}/select-business`)
   } catch (err) {
     return NextResponse.redirect(`${siteUrl}/dashboard?google_error=500`)
   }
