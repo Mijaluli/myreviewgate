@@ -503,7 +503,7 @@ function DashboardPage() {
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
-  async function handleSuggestReply(r, { keepTyped = false } = {}) {
+  async function handleSuggestReply(r) {
     setReplySaving(true)
     try {
       const res = await fetch('/api/reviews/draft', {
@@ -512,8 +512,8 @@ function DashboardPage() {
         body: JSON.stringify({ source: r.source, id: r.id }),
       })
       const d = await res.json()
-      // The box may have moved to another review, or the user started typing, while the AI was writing.
-      if (res.ok && replyOpenRef.current === r.id) setReplyDraft(prev => keepTyped && prev.trim() ? prev : d.draft)
+      // The box may have moved to another review while the AI was writing.
+      if (res.ok && replyOpenRef.current === r.id) setReplyDraft(d.draft)
       else alert(`שגיאה: ${d.error}`)
     } finally {
       setReplySaving(false)
@@ -1427,7 +1427,7 @@ function DashboardPage() {
                                   </div>
                                   {!isBranchManager && (store?.reply_profile ? (
                                     <button onClick={() => setActiveTab('settings')} className="text-[11px] text-slate-400 hover:underline text-right">
-                                      נכתב לפי פרופיל התגובות שלכם · עריכה
+                                      ה-AI כותב לפי פרופיל התגובות שלכם · עריכה
                                     </button>
                                   ) : (
                                     <button onClick={() => setActiveTab('settings')} className="text-[11px] text-amber-600 hover:underline text-right">
@@ -1436,7 +1436,7 @@ function DashboardPage() {
                                   ))}
                                 </div>
                               ) : (
-                                <button onClick={() => { setReplyOpenId(r.id); replyOpenRef.current = r.id; setReplyDraft(''); handleSuggestReply(r, { keepTyped: true }) }}
+                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
                                   {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
                                 </button>
