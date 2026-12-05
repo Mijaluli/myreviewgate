@@ -6,25 +6,6 @@ export async function middleware(req) {
   const supabase = createMiddlewareClient({ req, res })
   const { pathname } = req.nextUrl
 
-  // ── Slug pages: block suspended stores before the page even renders ──
-  const isSlugPage = /^\/[^/]+$/.test(pathname) &&
-    !['/', '/login', '/register', '/privacy', '/terms', '/contact', '/accessibility', '/reset-password'].includes(pathname) &&
-    !pathname.startsWith('/api') &&
-    !pathname.startsWith('/_next')
-
-  if (isSlugPage) {
-    const slug = pathname.slice(1)
-    const { data: store } = await supabase
-      .from('stores')
-      .select('status')
-      .eq('slug', slug)
-      .single()
-
-    if (store?.status === 'suspended') {
-      return NextResponse.redirect(new URL(`/suspended?store=${encodeURIComponent(slug)}`, req.url))
-    }
-  }
-
   // ── Auth routes ──────────────────────────────────────────────────────
   const { data: { session } } = await supabase.auth.getSession()
   const isAdminPath     = pathname.startsWith('/admin')

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { sendOwnerReplyEmail } from '@/lib/email'
+import { storeAccess, canAct } from '@/lib/access'
 
 const svc = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -18,18 +19,18 @@ export async function POST(request, { params }) {
   const { reply } = await request.json()
   if (!reply?.trim()) return NextResponse.json({ error: 'חסרה תגובה' }, { status: 400 })
 
-  const { data: store } = await supabase.from('stores').select('id').eq('user_id', user.id).single()
-  if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  const access = await storeAccess(supabase, user.id)
+  if (!access) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
 
   const db = svc()
 
   // Make sure this feedback actually belongs to the caller's store
   const { data: feedback } = await db
     .from('feedback')
-    .select('id, store_id, comment, customer_email')
+    .select('id, store_id, location_id, comment, customer_email')
     .eq('id', params.id)
     .single()
-  if (!feedback || feedback.store_id !== store.id) {
+  if (!canAct(access, feedback)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
@@ -41,10 +42,9 @@ export async function POST(request, { params }) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   if (feedback.customer_email) {
-    const { data: storeRow } = await db.from('stores').select('name').eq('id', store.id).single()
     await sendOwnerReplyEmail({
       customerEmail: feedback.customer_email,
-      storeName: storeRow?.name ?? '',
+      storeName: access.storeName,
       originalComment: feedback.comment,
       reply: reply.trim(),
     })

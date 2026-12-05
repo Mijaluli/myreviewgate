@@ -1,74 +1,30 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { svc, syncStoreReviews } from '@/lib/google'
 
 export const dynamic = 'force-dynamic'
 
-const svc = () => createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
-
+// Daily: refresh every connected store, which also runs the 30-day purge Google's policy requires.
+// shortcut: stores run one after another in one request; move to a queue when a run nears the function time limit.
 export async function GET(request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Get all stores with a Place ID
-  const { data: stores, error } = await svc()
-    .from('stores')
-    .select('id, name, google_place_id')
-    .not('google_place_id', 'is', null)
-
+  const { data: tokenRows, error } = await svc().from('google_oauth_tokens').select('*')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!stores?.length) return NextResponse.json({ synced: 0, message: 'no stores with place_id' })
 
   const results = []
-
-  for (const store of stores) {
+  for (const tokenRow of tokenRows ?? []) {
     try {
-      const res = await fetch(
-        `https://places.googleapis.com/v1/places/${store.google_place_id}?fields=reviews,displayName,rating,userRatingCount&languageCode=iw`,
-        {
-          headers: {
-            'X-Goog-Api-Key': process.env.GOOGLE_PLACES_API_KEY,
-            'Accept': 'application/json',
-          },
-        }
-      )
-
-      const data = await res.json()
-      if (data.error) { results.push({ store: store.name, error: data.error.message }); continue }
-
-      // Update overall rating + count
-      await svc().from('stores').update({
-        google_rating: data.rating ?? null,
-        google_review_count: data.userRatingCount ?? null,
-      }).eq('id', store.id)
-
-      const reviews = data.reviews ?? []
-      if (reviews.length === 0) { results.push({ store: store.name, synced: 0 }); continue }
-
-      const rows = reviews.map(r => ({
-        store_id: store.id,
-        google_review_id: r.name ?? `${store.google_place_id}_${r.publishTime}`,
-        author_name: r.authorAttribution?.displayName ?? 'אנונימי',
-        author_photo: r.authorAttribution?.photoUri ?? null,
-        rating: r.rating ?? null,
-        comment: r.text?.text ?? null,
-        published_at: r.publishTime ?? null,
-        synced_at: new Date().toISOString(),
-      }))
-
-      await svc()
-        .from('google_reviews')
-        .upsert(rows, { onConflict: 'store_id,google_review_id' })
-
-      results.push({ store: store.name, synced: rows.length })
+      const r = await syncStoreReviews(tokenRow.store_id, tokenRow)
+      if (r.failed.length) console.error('cron google sync: some locations failed', tokenRow.store_id, r.failed)
+      results.push({ store_id: tokenRow.store_id, ...r })
     } catch (e) {
-      results.push({ store: store.name, error: e.message })
+      console.error('cron google sync failed', tokenRow.store_id, e)
+      results.push({ store_id: tokenRow.store_id, error: e.message, reconnect: !!e.reconnect })
     }
   }
 
-  return NextResponse.json({ ok: true, results, ran_at: new Date().toISOString() })
+  return NextResponse.json({ ok: true, stores: results.length, results, ran_at: new Date().toISOString() })
 }

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const authGetUser = vi.fn()
 const insertFeedback = vi.fn()
+let storeStatus = 'approved'
 
 vi.mock('next/headers', () => ({ cookies: () => ({}) }))
 
@@ -27,7 +28,7 @@ vi.mock('@supabase/supabase-js', () => ({
           select: () => ({
             eq: () => ({
               single: () => Promise.resolve({
-                data: { name: 'Test Store', owner_email: 'owner@test.com' },
+                data: { name: 'Test Store', owner_email: 'owner@test.com', status: storeStatus },
               }),
             }),
           }),
@@ -45,6 +46,16 @@ vi.mock('@/lib/email', () => ({
 describe('POST /api/feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    storeStatus = 'approved'
+  })
+
+  it('rejects feedback for a store that is not approved', async () => {
+    storeStatus = 'pending'
+    authGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    const { POST } = await import('../app/api/feedback/route.js')
+    const res = await POST({ json: async () => ({ storeId: 'store-1', rating: 5, comment: 'hi' }) })
+    expect(res.status).toBe(404)
+    expect(insertFeedback).not.toHaveBeenCalled()
   })
 
   it('derives customer_id from the session, ignoring any client-supplied customerId', async () => {

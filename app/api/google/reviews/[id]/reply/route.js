@@ -2,6 +2,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { svc, putReply } from '@/lib/google'
+import { storeAccess, canAct } from '@/lib/access'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,18 +17,18 @@ export async function POST(request, { params }) {
   if (!comment) return NextResponse.json({ error: 'חסרה תגובה' }, { status: 400 })
   if (comment.length > 4000) return NextResponse.json({ error: 'התגובה ארוכה מדי' }, { status: 400 })
 
-  const { data: store } = await supabase.from('stores').select('id').eq('user_id', user.id).single()
-  if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  const access = await storeAccess(supabase, user.id)
+  if (!access) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
 
   const db = svc()
   const { data: review } = await db.from('google_reviews')
-    .select('id, store_id, google_review_id, google_location_name').eq('id', params.id).single()
-  if (!review || review.store_id !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    .select('id, store_id, location_id, google_review_id, google_location_name').eq('id', params.id).single()
+  if (!canAct(access, review)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!review.google_location_name) {
     return NextResponse.json({ error: 'כדי לענות מכאן, חברו את חשבון Google Business בהגדרות' }, { status: 400 })
   }
 
-  const { data: tokenRow } = await db.from('google_oauth_tokens').select('*').eq('store_id', store.id).single()
+  const { data: tokenRow } = await db.from('google_oauth_tokens').select('*').eq('store_id', access.storeId).single()
   if (!tokenRow) return NextResponse.json({ error: 'חשבון Google לא מחובר' }, { status: 400 })
 
   try {

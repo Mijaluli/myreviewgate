@@ -67,13 +67,12 @@ export default function CustomerAuthForm({ t, onAuthenticated }) {
     // Update profile name
     const { data: { session } } = await supabase.auth.getSession()
     if (session) {
-      await supabase.from('profiles').upsert({
-        id: session.user.id,
+      // The profile row is created at signup; only the name and phone are ours to change (a store owner stays one).
+      await supabase.from('profiles').update({
         full_name: name,
         phone: normalizedPhone,
-        role: 'customer',
         email: fakeEmail,
-      })
+      }).eq('id', session.user.id)
     }
 
     onAuthenticated()
@@ -100,12 +99,10 @@ export default function CustomerAuthForm({ t, onAuthenticated }) {
     // Save name to profile
     const { data: { session } } = await supabase.auth.getSession()
     if (session) {
-      await supabase.from('profiles').upsert({
-        id: session.user.id,
+      await supabase.from('profiles').update({
         full_name: name,
         phone: normalized,
-        role: 'customer',
-      })
+      }).eq('id', session.user.id)
     }
 
     onAuthenticated()

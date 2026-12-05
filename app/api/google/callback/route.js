@@ -50,7 +50,7 @@ export async function GET(request) {
     // Get store_id for this user
     const { data: store } = await svc()
       .from('stores')
-      .select('id')
+      .select('id, type')
       .eq('user_id', userId)
       .single()
 
@@ -67,6 +67,8 @@ export async function GET(request) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'store_id' })
 
+    // A chain syncs every location in its account, so only a single business picks one.
+    if (store.type === 'chain') return NextResponse.redirect(`${siteUrl}/dashboard?google_connected=1&sync=1`)
     return NextResponse.redirect(`${siteUrl}/select-business`)
   } catch (err) {
     return NextResponse.redirect(`${siteUrl}/dashboard?google_error=500`)

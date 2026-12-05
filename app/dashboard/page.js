@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, Suspense } from 'react'
+import { useEffect, useRef, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import {
@@ -9,6 +9,7 @@ import {
   MapPin, Plus, Trash2, X, Mail, Send,
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
+import ReplyProfile from '@/components/ReplyProfile'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
 
@@ -256,8 +257,7 @@ function DashboardPage() {
   const [googleSyncing,    setGoogleSyncing]    = useState(false)
   const [googleRating,     setGoogleRating]     = useState(null)
   const [googleTotal,      setGoogleTotal]      = useState(null)
-  const [placeId,          setPlaceId]          = useState('')
-  const [placeIdMsg,       setPlaceIdMsg]       = useState(null)
+  const [googleSyncMsg,    setGoogleSyncMsg]    = useState(null)
   const [instagramConnected, setInstagramConnected] = useState(false)
   const [instagramUsername,  setInstagramUsername]  = useState(null)
   const [instagramFollowers, setInstagramFollowers] = useState(null)
@@ -270,12 +270,16 @@ function DashboardPage() {
   const [googleBanner,     setGoogleBanner]     = useState(null) // 'connected' | 'error'
   const [locations,        setLocations]        = useState([])
   const [chainInfo,        setChainInfo]        = useState(null)
+  const [onlyUnanswered,   setOnlyUnanswered]   = useState(false)
+  const [googleLocations,  setGoogleLocations]  = useState(null) // the Google account's locations, for linking branches
   const [selectedLocation, setSelectedLocation] = useState(null) // null = all chain
   const [showAddLocation,  setShowAddLocation]  = useState(false)
   const [locationForm,     setLocationForm]     = useState({ name: '', suffix: '', address: '', google_review_url: '' })
   const [locationSaving,   setLocationSaving]   = useState(false)
   const [locationMsg,      setLocationMsg]      = useState(null)
   const [replyOpenId,      setReplyOpenId]      = useState(null)
+  const replyOpenRef = useRef(null)
+  useEffect(() => { replyOpenRef.current = replyOpenId }, [replyOpenId])
   const [replyDraft,       setReplyDraft]       = useState('')
   const [replySaving,      setReplySaving]      = useState(false)
   const [supportForm,      setSupportForm]      = useState({ category: 'טכני', message: '' })
@@ -287,7 +291,8 @@ function DashboardPage() {
       setGoogleBanner('connected')
       setTimeout(() => setGoogleBanner(null), 5000)
       window.history.replaceState({}, '', '/dashboard')
-      fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      const firstSync = searchParams.get('sync') === '1' ? fetch('/api/google/oauth-sync', { method: 'POST' }) : Promise.resolve()
+      firstSync.catch(() => {}).then(() => fetch('/api/google/reviews', { cache: 'no-store' })).then(r => r.json()).then(d => {
         setGoogleConnected(d.connected ?? false)
         setGoogleReviews(d.reviews ?? [])
         setGoogleRating(d.google_rating ?? null)
@@ -363,6 +368,9 @@ function DashboardPage() {
         ])
         setFeedback(fbData ?? [])
         setEvents(evData ?? [])
+        const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+        setGoogleConnected(gr.connected ?? false)
+        setGoogleReviews(gr.reviews ?? [])
       }
       return
     }
@@ -387,8 +395,6 @@ function DashboardPage() {
         })
         .catch(() => {})
 
-      if (storeData.google_place_id) setPlaceId(storeData.google_place_id)
-
       fetch('/api/instagram/sync', { cache: 'no-store' })
         .then(r => r.json())
         .then(d => {
@@ -401,6 +407,11 @@ function DashboardPage() {
       fetch('/api/locations', { cache: 'no-store' })
         .then(r => r.json())
         .then(d => { setLocations(d.locations ?? []); setChainInfo(d.chain ?? null) })
+        .catch(() => {})
+
+      if (storeData.type === 'chain') fetch('/api/google/locations', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => setGoogleLocations(d.locations ?? null))
         .catch(() => {})
     }
   }, [user, supabase])
@@ -436,31 +447,6 @@ function DashboardPage() {
     }
   }
 
-  async function syncGoogleReviews() {
-    if (!store || googleSyncing || !placeId) return
-    setGoogleSyncing(true)
-    setPlaceIdMsg(null)
-    try {
-      const res = await fetch('/api/google/places-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ place_id: placeId }),
-      })
-      const d = await res.json()
-      if (res.ok) {
-        setGoogleConnected(true)
-        setPlaceIdMsg({ ok: true, text: `נמשכו ${d.synced} ביקורות${d.business_name ? ` מ-${d.business_name}` : ''}${d.overall_rating ? ` · דירוג ${d.overall_rating}★ מתוך ${d.total_reviews} ביקורות` : ''}` })
-        const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
-        setGoogleReviews(gr.reviews ?? [])
-        setGoogleRating(gr.google_rating ?? null)
-        setGoogleTotal(gr.google_review_count ?? null)
-      } else {
-        setPlaceIdMsg({ ok: false, text: d.error ?? 'שגיאה' })
-      }
-    } finally {
-      setGoogleSyncing(false)
-    }
-  }
   async function syncInstagram() {
     if (instagramSyncing) return
     setInstagramSyncing(true)
@@ -502,13 +488,22 @@ function DashboardPage() {
     }
   }
 
+  async function handleUpdateLocation(id, fields) {
+    const res = await fetch(`/api/locations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    })
+    if (res.ok) setLocations(prev => prev.map(l => l.id === id ? { ...l, ...fields } : l))
+  }
+
   async function handleDeleteLocation(id) {
     if (!confirm('למחוק סניף זה?')) return
     await fetch(`/api/locations/${id}`, { method: 'DELETE' })
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
-  async function handleSuggestReply(r) {
+  async function handleSuggestReply(r, { keepTyped = false } = {}) {
     setReplySaving(true)
     try {
       const res = await fetch('/api/reviews/draft', {
@@ -517,7 +512,8 @@ function DashboardPage() {
         body: JSON.stringify({ source: r.source, id: r.id }),
       })
       const d = await res.json()
-      if (res.ok) setReplyDraft(d.draft)
+      // The box may have moved to another review, or the user started typing, while the AI was writing.
+      if (res.ok && replyOpenRef.current === r.id) setReplyDraft(prev => keepTyped && prev.trim() ? prev : d.draft)
       else alert(`שגיאה: ${d.error}`)
     } finally {
       setReplySaving(false)
@@ -773,8 +769,10 @@ function DashboardPage() {
                     <button
                       onClick={async () => {
                         setGoogleSyncing(true)
+                        setGoogleSyncMsg(null)
                         try {
-                          await fetch('/api/google/oauth-sync', { method: 'POST' })
+                          const s = await fetch('/api/google/oauth-sync', { method: 'POST' })
+                          if (!s.ok) setGoogleSyncMsg(await s.json().catch(() => ({})))
                           const d = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
                           setGoogleReviews(d.reviews ?? [])
                           setGoogleRating(d.google_rating ?? null)
@@ -795,15 +793,17 @@ function DashboardPage() {
                         setGoogleReviews([])
                         setGoogleRating(null)
                         setGoogleTotal(null)
-                        setPlaceId('')
-                        setPlaceIdMsg(null)
+                        setGoogleSyncMsg(null)
                       }}
                       className="text-xs text-slate-400 hover:text-red-500 transition flex-shrink-0 underline">
                       התנתק
                     </button>
                   </div>
-                  {placeIdMsg && (
-                    <p className={`text-xs mt-2 font-semibold ${placeIdMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{placeIdMsg.text}</p>
+                  {googleSyncMsg && (
+                    <p className="text-xs mt-2 font-semibold text-red-500">
+                      {googleSyncMsg.error ?? 'הסנכרון נכשל'}
+                      {googleSyncMsg.reconnect && <> · <a href="/api/google/auth" className="underline">התחברו מחדש</a></>}
+                    </p>
                   )}
                 </div>
               )}
@@ -1250,12 +1250,19 @@ function DashboardPage() {
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {locations.map(loc => (
+                  {/* Weakest Google rating first; branches without one last. */}
+                  {[...locations].sort((a, b) => (a.google_rating ?? 6) - (b.google_rating ?? 6)).map(loc => (
                     <div key={loc.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col gap-3">
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="font-black text-slate-900 text-sm">{loc.name}</p>
                           {loc.address && <p className="text-[11px] text-slate-400 mt-0.5">{loc.address}</p>}
+                          <input defaultValue={loc.phone ?? ''} placeholder="טלפון הסניף" dir="ltr"
+                            onBlur={e => e.target.value !== (loc.phone ?? '') && handleUpdateLocation(loc.id, { phone: e.target.value || null })}
+                            className="text-[11px] text-slate-500 mt-1 px-2 py-1 rounded-lg border border-slate-100 w-36 focus:outline-none focus:ring-1 focus:ring-amber-400" />
+                          {loc.google_rating != null && (
+                            <p className="text-[11px] font-bold text-amber-600 mt-0.5">★ {loc.google_rating} ({(loc.google_review_count ?? 0).toLocaleString()} ב-Google)</p>
+                          )}
                         </div>
                         <button onClick={() => handleDeleteLocation(loc.id)}
                           className="text-slate-200 hover:text-red-400 transition flex-shrink-0">
@@ -1278,6 +1285,17 @@ function DashboardPage() {
                           <p className="text-[9px] text-slate-400 font-medium">Google</p>
                         </div>
                       </div>
+
+                      {/* Which Google location this branch is; empty = not found in the connected account */}
+                      {googleLocations && (
+                        <select value={loc.google_location_name ?? ''} onChange={e => handleUpdateLocation(loc.id, { google_location_name: e.target.value || null })}
+                          className={`text-[11px] rounded-xl border px-2 py-1.5 ${loc.google_location_name ? 'border-slate-200 text-slate-600' : 'border-red-200 bg-red-50 text-red-600'}`}>
+                          <option value="">לא נמצא בחשבון Google — בחרו ידנית</option>
+                          {googleLocations
+                            .filter(g => g.path === loc.google_location_name || !locations.some(l => l.google_location_name === g.path))
+                            .map(g => <option key={g.path} value={g.path}>{[g.title, g.street, g.city].filter(Boolean).join(' · ')}</option>)}
+                        </select>
+                      )}
 
                       {/* NFC link */}
                       <div className="flex items-center gap-2 bg-amber-50 rounded-xl px-3 py-2">
@@ -1306,7 +1324,8 @@ function DashboardPage() {
             const allReviews = [
               ...baseGR.map(r => ({ ...r, source: 'google' })),
               ...baseFB.map(f => ({ ...f, source: 'private' })),
-            ].sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
+            ].filter(r => !onlyUnanswered || !r.owner_reply)
+              .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
 
             return (
               <div className="flex flex-col gap-4 max-w-5xl">
@@ -1332,7 +1351,13 @@ function DashboardPage() {
                 {/* Unified list */}
                 <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-black text-slate-800">כל הביקורות</h3>
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-black text-slate-800">כל הביקורות</h3>
+                      <button onClick={() => setOnlyUnanswered(v => !v)}
+                        className={`text-xs font-bold rounded-lg px-3 py-1.5 border transition ${onlyUnanswered ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                        ללא מענה בלבד
+                      </button>
+                    </div>
                     {allReviews.length > 0 && (
                       <button
                         onClick={() => downloadReviewsCSV(allReviews, `ביקורות-${store.slug}-${new Date().toISOString().slice(0,10)}.csv`)}
@@ -1400,9 +1425,18 @@ function DashboardPage() {
                                       ביטול
                                     </button>
                                   </div>
+                                  {!isBranchManager && (store?.reply_profile ? (
+                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-slate-400 hover:underline text-right">
+                                      נכתב לפי פרופיל התגובות שלכם · עריכה
+                                    </button>
+                                  ) : (
+                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-amber-600 hover:underline text-right">
+                                      השלימו פרופיל תגובות כדי שה-AI ידע טלפון וחתימה
+                                    </button>
+                                  ))}
                                 </div>
                               ) : (
-                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
+                                <button onClick={() => { setReplyOpenId(r.id); replyOpenRef.current = r.id; setReplyDraft(''); handleSuggestReply(r, { keepTyped: true }) }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
                                   {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
                                 </button>
@@ -1534,6 +1568,10 @@ function DashboardPage() {
                   <Edit2 size={14}/> ערוך פרטים
                 </button>
               </div>
+              {!isBranchManager && (
+                <ReplyProfile store={store} supabase={supabase}
+                  onSaved={u => setStore(s => ({ ...s, ...u }))} />
+              )}
             </div>
           )}
 

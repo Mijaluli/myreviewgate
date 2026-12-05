@@ -24,6 +24,13 @@ export async function POST(request) {
 
   const db = svc()
 
+  const { data: store } = await db
+    .from('stores')
+    .select('name, owner_email, status')
+    .eq('id', storeId)
+    .single()
+  if (store?.status !== 'approved') return NextResponse.json({ error: 'העסק לא נמצא' }, { status: 404 })
+
   // Insert feedback
   const { error } = await db.from('feedback').insert({
     store_id: storeId,
@@ -41,14 +48,7 @@ export async function POST(request) {
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 
-  // Fetch store details for the email
-  const { data: store } = await db
-    .from('stores')
-    .select('name, owner_email')
-    .eq('id', storeId)
-    .single()
-
-  if (store?.owner_email) {
+  if (store.owner_email) {
     await sendFeedbackEmail({
       ownerEmail: store.owner_email,
       storeName: store.name,
