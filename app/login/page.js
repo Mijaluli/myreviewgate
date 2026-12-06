@@ -47,7 +47,9 @@ export default function LoginPage() {
         redirectTo: `${window.location.origin}/auth/callback`,
         // Always show Google's account chooser instead of silently reusing
         // whichever Google account is already signed in on this browser.
-        queryParams: { prompt: 'select_account' },
+        queryParams: { prompt: 'select_account', access_type: 'offline' },
+        // Same sign-in also connects Google Business, so the owner sees one Google screen.
+        scopes: 'https://www.googleapis.com/auth/business.manage',
       },
     })
     if (authError) {
