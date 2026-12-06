@@ -30,6 +30,8 @@ export default function ReviewCard({ review: r, onChange }) {
       } else {
         setNote(d.error || 'ה-AI לא זמין כרגע, אפשר לכתוב תגובה בעצמכם')
       }
+    } catch {
+      setNote('אין חיבור כרגע, נסו שוב בעוד רגע')
     } finally {
       setDrafting(false)
     }
@@ -48,6 +50,9 @@ export default function ReviewCard({ review: r, onChange }) {
       })
       if (res.ok) onChange({ owner_reply: text, owner_reply_at: new Date().toISOString() })
       else setNote((await res.json().catch(() => ({}))).error || 'הפרסום ב-Google נכשל, נסו שוב')
+    } catch {
+      // The request may have reached Google before the connection dropped.
+      setNote('החיבור נקטע. רעננו את הדף כדי לראות אם התגובה פורסמה')
     } finally {
       setSaving(false)
     }
