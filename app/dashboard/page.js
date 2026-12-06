@@ -12,6 +12,7 @@ import StoreForm from '@/components/StoreForm'
 import ReplyProfile from '@/components/ReplyProfile'
 import ReviewsInbox from '@/components/ReviewsInbox'
 import BranchStats from '@/components/BranchStats'
+import QRDownload from '@/components/QRDownload'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
@@ -944,12 +945,20 @@ function DashboardPage() {
                     {chainInfo ? `${chainInfo.used} / ${chainInfo.max_locations} סניפים` : `${locations.length} סניפים פעילים`}
                   </p>
                 </div>
-                <button
-                  onClick={() => { setShowAddLocation(true); setLocationMsg(null) }}
-                  disabled={chainInfo && chainInfo.used >= chainInfo.max_locations}
-                  className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
-                  <Plus size={15}/> הוסף סניף
-                </button>
+                <div className="flex items-center gap-2">
+                  {locations.length > 0 && (
+                    <a href="/dashboard/qr" target="_blank" rel="noreferrer"
+                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition">
+                      הדפס QR לכל הסניפים
+                    </a>
+                  )}
+                  <button
+                    onClick={() => { setShowAddLocation(true); setLocationMsg(null) }}
+                    disabled={chainInfo && chainInfo.used >= chainInfo.max_locations}
+                    className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                    <Plus size={15}/> הוסף סניף
+                  </button>
+                </div>
               </div>
 
               {/* Limit banner */}
@@ -1103,6 +1112,7 @@ function DashboardPage() {
                           className="text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                           <ExternalLink size={12}/>
                         </a>
+                        <QRDownload url={`https://myreviewgate.com/${loc.slug}`} fileName={`qr-${loc.slug}`} className="text-amber-600" />
                       </div>
                     </div>
                   ))}
@@ -1205,6 +1215,7 @@ function DashboardPage() {
                       className="p-1.5 text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                       <ExternalLink size={14}/>
                     </a>
+                    <QRDownload url={nfcUrl} fileName={`qr-${nfcSlug}`} className="text-amber-600" />
                   </div>
                 )
               })()}
