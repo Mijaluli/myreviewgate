@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
 import ReplyProfile from '@/components/ReplyProfile'
+import WhatsAppAlerts from '@/components/WhatsAppAlerts'
 import ReviewsInbox from '@/components/ReviewsInbox'
 import BranchStats from '@/components/BranchStats'
 import QRDownload from '@/components/QRDownload'
@@ -1271,6 +1272,7 @@ function DashboardPage() {
                 <ReplyProfile store={store} supabase={supabase}
                   onSaved={u => setStore(s => ({ ...s, ...u }))} />
               )}
+              <WhatsAppAlerts userId={user.id} supabase={supabase} />
             </div>
           )}
 
