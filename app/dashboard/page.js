@@ -11,6 +11,7 @@ import {
 import StoreForm from '@/components/StoreForm'
 import ReplyProfile from '@/components/ReplyProfile'
 import ReviewsInbox from '@/components/ReviewsInbox'
+import BranchStats from '@/components/BranchStats'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
@@ -782,6 +783,10 @@ function DashboardPage() {
                 </div>
                 <span className="text-[11px] text-slate-400">{dateRange}</span>
               </div>
+
+              {isChain && !selectedLocation && locations.length > 0 && (
+                <BranchStats locations={locations} since={chartRangeDays === 'all' ? null : rangeStart} reloadOn={googleReviews} onPick={setSelectedLocation} />
+              )}
 
               {/* Scan activity chart */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
