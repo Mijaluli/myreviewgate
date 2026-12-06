@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback, Suspense } from 'react'
+import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import {
@@ -10,6 +10,8 @@ import {
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
 import ReplyProfile from '@/components/ReplyProfile'
+import ReviewsInbox from '@/components/ReviewsInbox'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
 
@@ -34,35 +36,6 @@ function monthlyData(eventsArr, types, rangeDays = 30) {
 function thisMonth(arr) {
   const d = new Date(); d.setDate(1); d.setHours(0,0,0,0)
   return arr.filter(f => new Date(f.published_at || f.created_at) >= d).length
-}
-
-/* ── CSV export (opens natively in Excel) ─────────── */
-function reviewsToCSV(rows) {
-  const headers = ['תאריך', 'סניף', 'דירוג', 'שם', 'ביקורת', 'תגובת בעל העסק']
-  const cell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`
-  const lines = [headers.map(cell).join(',')]
-  rows.forEach(r => {
-    lines.push([
-      new Date(r.published_at || r.synced_at).toLocaleDateString('he-IL'),
-      r.location_title || '',
-      r.rating ?? '',
-      r.author_name || '',
-      r.comment || '',
-      r.owner_reply || '',
-    ].map(cell).join(','))
-  })
-  // Leading BOM so Excel detects UTF-8 and renders Hebrew correctly.
-  return '﻿' + lines.join('\r\n')
-}
-
-function downloadReviewsCSV(rows, filename) {
-  const blob = new Blob([reviewsToCSV(rows)], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 /* ── Scan Outcome Chart (SVG stacked bars) ──────────
@@ -225,6 +198,7 @@ function DashboardPage() {
   const [googleTotal,      setGoogleTotal]      = useState(null)
   const [googleSyncMsg,    setGoogleSyncMsg]    = useState(null)
   const [googleMenuOpen,   setGoogleMenuOpen]   = useState(false)
+  const [confirmAsk,       setConfirmAsk]       = useState(null) // { text, confirmLabel, action }
   const [instagramConnected, setInstagramConnected] = useState(false)
   const [instagramUsername,  setInstagramUsername]  = useState(null)
   const [instagramFollowers, setInstagramFollowers] = useState(null)
@@ -237,20 +211,12 @@ function DashboardPage() {
   const [googleBanner,     setGoogleBanner]     = useState(null) // 'connected' | 'error'
   const [locations,        setLocations]        = useState([])
   const [chainInfo,        setChainInfo]        = useState(null)
-  const [onlyUnanswered,   setOnlyUnanswered]   = useState(false)
   const [googleLocations,  setGoogleLocations]  = useState(null) // the Google account's locations, for linking branches
   const [selectedLocation, setSelectedLocation] = useState(null) // null = all chain
   const [showAddLocation,  setShowAddLocation]  = useState(false)
   const [locationForm,     setLocationForm]     = useState({ name: '', suffix: '', address: '', google_review_url: '' })
   const [locationSaving,   setLocationSaving]   = useState(false)
   const [locationMsg,      setLocationMsg]      = useState(null)
-  const [replyOpenId,      setReplyOpenId]      = useState(null)
-  const replyOpenRef = useRef(null)
-  useEffect(() => { replyOpenRef.current = replyOpenId }, [replyOpenId])
-  const [replyDraft,       setReplyDraft]       = useState('')
-  const [replySaving,      setReplySaving]      = useState(false)
-  const [replyDraftingId,  setReplyDraftingId]  = useState(null)
-  const [replyNote,        setReplyNote]        = useState(null)
   const [supportForm,      setSupportForm]      = useState({ category: 'טכני', message: '' })
   const [supportSending,   setSupportSending]   = useState(false)
   const [supportSent,      setSupportSent]      = useState(false)
@@ -422,7 +388,6 @@ function DashboardPage() {
     }
   }
   async function disconnectInstagram() {
-    if (!confirm('להתנתק מ-Instagram?')) return
     await fetch('/api/instagram/disconnect', { method: 'POST' })
     setInstagramConnected(false)
     setInstagramUsername(null)
@@ -459,7 +424,6 @@ function DashboardPage() {
   }
 
   async function handleDeleteLocation(id) {
-    if (!confirm('למחוק סניף זה?')) return
     await fetch(`/api/locations/${id}`, { method: 'DELETE' })
     setLocations(prev => prev.filter(l => l.id !== id))
   }
@@ -482,69 +446,12 @@ function DashboardPage() {
 
   async function disconnectGoogle() {
     setGoogleMenuOpen(false)
-    if (!confirm('להתנתק מ-Google Business?')) return
     await fetch('/api/google/disconnect', { method: 'POST' })
     setGoogleConnected(false)
     setGoogleReviews([])
     setGoogleRating(null)
     setGoogleTotal(null)
     setGoogleSyncMsg(null)
-  }
-
-  // The AI reply written at sync opens ready in the box; one is written now only if it is missing.
-  function openReply(r) {
-    setReplyOpenId(r.id)
-    setReplyDraft(r.ai_draft || '')
-    setReplyNote(null)
-    if (!r.ai_draft) handleSuggestReply(r)
-  }
-
-  async function handleSuggestReply(r) {
-    setReplyDraftingId(r.id)
-    setReplyNote(null)
-    try {
-      const res = await fetch('/api/reviews/draft', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: r.id }),
-      })
-      const d = await res.json().catch(() => ({}))
-      // The box may have moved to another review while the AI was writing.
-      if (replyOpenRef.current !== r.id) return
-      if (res.ok) {
-        setReplyDraft(d.draft)
-        setGoogleReviews(prev => prev.map(f => f.id === r.id ? { ...f, ai_draft: d.draft } : f))
-      } else {
-        setReplyNote(d.error || 'ה-AI לא זמין כרגע, אפשר לכתוב תגובה בעצמכם')
-      }
-    } finally {
-      setReplyDraftingId(cur => cur === r.id ? null : cur)
-    }
-  }
-
-  async function handleSendReply(r) {
-    if (!replyDraft.trim() || replySaving) return
-    setReplySaving(true)
-    try {
-      const res = await fetch(`/api/google/reviews/${r.id}/reply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reply: replyDraft.trim() }),
-      })
-      if (res.ok) {
-        const patch = f => f.id === r.id
-          ? { ...f, owner_reply: replyDraft.trim(), owner_reply_at: new Date().toISOString() }
-          : f
-        setGoogleReviews(prev => prev.map(patch))
-        setReplyOpenId(null)
-        setReplyDraft('')
-      } else {
-        const { error } = await res.json().catch(() => ({}))
-        setReplyNote(error || 'הפרסום ב-Google נכשל, נסו שוב')
-      }
-    } finally {
-      setReplySaving(false)
-    }
   }
 
   async function copyLink() {
@@ -633,6 +540,7 @@ function DashboardPage() {
 
   return (
     <div className="flex min-h-screen bg-slate-50" dir="ltr">
+      <ConfirmDialog ask={confirmAsk} onClose={() => setConfirmAsk(null)} />
 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -657,7 +565,7 @@ function DashboardPage() {
                 {googleMenuOpen && (
                   <div className="absolute left-0 top-full mt-1 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm">
                     <button onClick={syncGoogle} className="w-full text-right px-3 py-2 hover:bg-slate-50 text-slate-700">סנכרן עכשיו</button>
-                    <button onClick={disconnectGoogle} className="w-full text-right px-3 py-2 hover:bg-slate-50 text-red-600">התנתק מ-Google</button>
+                    <button onClick={() => { setGoogleMenuOpen(false); setConfirmAsk({ text: 'להתנתק מ-Google Business? הביקורות יימחקו מהדשבורד.', confirmLabel: 'התנתק', action: disconnectGoogle }) }} className="w-full text-right px-3 py-2 hover:bg-slate-50 text-red-600">התנתק מ-Google</button>
                   </div>
                 )}
                 {googleSyncMsg && (
@@ -820,7 +728,7 @@ function DashboardPage() {
                       className="text-xs text-pink-600 hover:text-pink-800 transition flex-shrink-0 font-semibold disabled:opacity-50">
                       {instagramSyncing ? 'מסנכרן...' : 'סנכרן עכשיו'}
                     </button>
-                    <button onClick={disconnectInstagram}
+                    <button onClick={() => setConfirmAsk({ text: 'להתנתק מ-Instagram?', confirmLabel: 'התנתק', action: disconnectInstagram })}
                       className="text-xs text-slate-400 hover:text-red-500 transition flex-shrink-0 underline">
                       התנתק
                     </button>
@@ -1149,7 +1057,7 @@ function DashboardPage() {
                             <p className="text-[11px] font-bold text-amber-600 mt-0.5">★ {loc.google_rating} ({(loc.google_review_count ?? 0).toLocaleString()} ב-Google)</p>
                           )}
                         </div>
-                        <button onClick={() => handleDeleteLocation(loc.id)}
+                        <button onClick={() => setConfirmAsk({ text: `למחוק את הסניף ${loc.name}?`, confirmLabel: 'מחק', action: () => handleDeleteLocation(loc.id) })}
                           className="text-slate-200 hover:text-red-400 transition flex-shrink-0">
                           <Trash2 size={14}/>
                         </button>
@@ -1199,132 +1107,19 @@ function DashboardPage() {
           )}
 
           {/* ── ALL REVIEWS ── */}
-          {activeTab === 'all_reviews' && (() => {
-            const baseGR = isChain && selectedLocation ? googleReviews.filter(r => r.location_id === selectedLocation.id) : googleReviews
-            const allReviews = baseGR.filter(r => !onlyUnanswered || !r.owner_reply)
-              .sort((a, b) => new Date(b.published_at || b.synced_at) - new Date(a.published_at || a.synced_at))
-
-            return (
-              <div className="flex flex-col gap-4 max-w-5xl">
-                {/* Stats row */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                    <p className="text-[11px] text-slate-400 mb-1">סה"כ ביקורות Google</p>
-                    <p className="text-2xl font-black text-slate-900">{displayGoogleTotal.toLocaleString()}</p>
-                    {displayGoogleRating && <p className="text-xs text-amber-500 font-bold mt-0.5">{displayGoogleRating.toFixed(1)} ★</p>}
-                  </div>
-                  <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                    <p className="text-[11px] text-slate-400 mb-1">מוצגות כאן</p>
-                    <p className="text-2xl font-black text-slate-900">{allReviews.length}</p>
-                  </div>
-                </div>
-
-                {/* Unified list */}
-                <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <h3 className="font-black text-slate-800">כל הביקורות</h3>
-                      <button onClick={() => setOnlyUnanswered(v => !v)}
-                        className={`text-xs font-bold rounded-lg px-3 py-1.5 border transition ${onlyUnanswered ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-                        ללא מענה בלבד
-                      </button>
-                    </div>
-                    {allReviews.length > 0 && (
-                      <button
-                        onClick={() => downloadReviewsCSV(allReviews, `ביקורות-${store.slug}-${new Date().toISOString().slice(0,10)}.csv`)}
-                        className="text-xs font-bold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50 hover:border-slate-300 transition">
-                        ייצוא ל-Excel
-                      </button>
-                    )}
-                  </div>
-                  {allReviews.length === 0 ? (
-                    <div className="py-16 text-center text-slate-400 text-sm">אין ביקורות עדיין</div>
-                  ) : (
-                    <div className="divide-y divide-slate-50">
-                      {allReviews.map(r => (
-                        <div key={r.id} className="flex items-start gap-4 px-5 py-4 hover:bg-slate-50 transition">
-                          <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 font-black text-sm overflow-hidden bg-blue-100 text-blue-600`}>
-                            {r.author_photo
-                              ? <img src={r.author_photo} alt="" className="w-full h-full object-cover" />
-                              : (r.author_name || 'א').charAt(0).toUpperCase()}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-slate-800 text-sm">{r.author_name || 'אנונימי'}</p>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600`}>
-                                Google
-                              </span>
-                              <div className="flex items-center gap-0.5">
-                                {Array.from({length:5}).map((_,i) => (
-                                  <span key={i} className={`text-xs ${i < r.rating ? 'text-amber-400' : 'text-slate-200'}`}>★</span>
-                                ))}
-                              </div>
-                              <span className="text-[10px] text-slate-400">
-                                {new Date(r.published_at || r.created_at).toLocaleDateString('he-IL')}
-                              </span>
-                            </div>
-                            {r.comment && (
-                              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{r.comment}</p>
-                            )}
-
-                            {r.owner_reply ? (
-                                <div className="mt-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
-                                  <p className="text-[10px] font-bold text-slate-400 mb-0.5">התגובה שלך</p>
-                                  <p className="text-xs text-slate-600 leading-relaxed">{r.owner_reply}</p>
-                                </div>
-                              ) : replyOpenId === r.id ? (
-                                <div className="mt-2 flex flex-col gap-2">
-                                  {replyDraftingId === r.id ? (
-                                    <div className="w-full h-[68px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex flex-col gap-2 animate-pulse" aria-label="ה-AI כותב תגובה">
-                                      <div className="h-2 rounded bg-slate-200 w-11/12" />
-                                      <div className="h-2 rounded bg-slate-200 w-4/5" />
-                                      <div className="h-2 rounded bg-slate-200 w-2/3" />
-                                    </div>
-                                  ) : (
-                                    <textarea value={replyDraft} onChange={e => setReplyDraft(e.target.value)}
-                                      rows={4} placeholder="כתוב תגובה ללקוח..."
-                                      className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-y" />
-                                  )}
-                                  {replyNote && <p className="text-[11px] text-red-600">{replyNote}</p>}
-                                  <div className="flex gap-2">
-                                    <button onClick={() => handleSendReply(r)} disabled={replySaving || replyDraftingId === r.id || !replyDraft.trim()}
-                                      className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-400 disabled:opacity-50 transition">
-                                      {replySaving ? 'רגע...' : 'אשר ופרסם ב-Google'}
-                                    </button>
-                                    <button onClick={() => handleSuggestReply(r)} disabled={replySaving || replyDraftingId === r.id}
-                                      className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 hover:bg-amber-50 disabled:opacity-50 transition">
-                                      נסח מחדש
-                                    </button>
-                                    <button onClick={() => { setReplyOpenId(null); setReplyDraft('') }}
-                                      className="text-xs text-slate-400 hover:text-slate-600 transition">
-                                      ביטול
-                                    </button>
-                                  </div>
-                                  {!isBranchManager && (store?.reply_profile ? (
-                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-slate-400 hover:underline text-right">
-                                      ה-AI כותב לפי פרופיל התגובות שלכם · עריכה
-                                    </button>
-                                  ) : (
-                                    <button onClick={() => setActiveTab('settings')} className="text-[11px] text-amber-600 hover:underline text-right">
-                                      השלימו פרופיל תגובות כדי שה-AI ידע טלפון וחתימה
-                                    </button>
-                                  ))}
-                                </div>
-                              ) : (
-                                <button onClick={() => openReply(r)}
-                                  className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
-                                  {r.ai_draft ? 'תגובת AI מוכנה · צפו ואשרו' : 'הגב ב-Google'}
-                                </button>
-                              )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })()}
+          {activeTab === 'all_reviews' && (
+            <ReviewsInbox
+              reviews={isChain && selectedLocation ? googleReviews.filter(r => r.location_id === selectedLocation.id) : googleReviews}
+              onReviewChange={(id, fields) => setGoogleReviews(prev => prev.map(r => r.id === id ? { ...r, ...fields } : r))}
+              exportName={`ביקורות-${store.slug}-${new Date().toISOString().slice(0,10)}.csv`}
+              profileHint={!isBranchManager && (
+                <button onClick={() => setActiveTab('settings')}
+                  className={`self-start text-xs hover:underline ${store?.reply_profile ? 'text-slate-400' : 'text-amber-600'}`}>
+                  {store?.reply_profile ? 'ה-AI כותב לפי פרופיל התגובות שלכם' : 'השלימו פרופיל תגובות כדי שה-AI ידע טלפון וחתימה'}
+                </button>
+              )}
+            />
+          )}
 
 
           {/* ── SUPPORT ── */}
