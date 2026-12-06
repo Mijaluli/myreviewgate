@@ -1,35 +1,30 @@
+import { Plus_Jakarta_Sans } from 'next/font/google'
+
+const wordmark = Plus_Jakarta_Sans({ subsets: ['latin'], weight: '800' })
+
+// The Staroo mark: an amber star inside a chat bubble (a review and its reply).
+export function LogoMark({ size = 36, theme = 'light' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true" className="flex-shrink-0">
+      <path d="M20 2a18 18 0 1 0 9.6 33.2L38 38l-2.9-8.1A18 18 0 0 0 20 2z" fill={theme === 'dark' ? '#fff' : '#0F172A'} />
+      <polygon points="20.00,9.90 22.53,16.02 29.13,16.53 24.09,20.83 25.64,27.27 20.00,23.80 14.36,27.27 15.91,20.83 10.87,16.53 17.47,16.02"
+        fill="#F59E0B" stroke="#F59E0B" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export default function Logo({ size = 'md', theme = 'light' }) {
   const cfg = {
-    sm:  { box: 28, icon: 13, gap: 'gap-2',   text: 'text-sm font-black'  },
-    md:  { box: 36, icon: 16, gap: 'gap-2.5', text: 'text-lg font-black'  },
-    lg:  { box: 48, icon: 22, gap: 'gap-3',   text: 'text-2xl font-black' },
+    sm: { mark: 26, text: 'text-lg',  gap: 'gap-1.5' },
+    md: { mark: 34, text: 'text-2xl', gap: 'gap-2'   },
+    lg: { mark: 44, text: 'text-3xl', gap: 'gap-2.5' },
   }[size]
 
   return (
-    <div className={`flex items-center ${cfg.gap} select-none`} role="img" aria-label="myReviewGate logo">
-      <div
-        style={{ width: cfg.box, height: cfg.box }}
-        className="rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-md flex-shrink-0"
-        aria-hidden="true"
-      >
-        <svg width={cfg.icon} height={cfg.icon} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path
-            d="M10 1.5l2.47 5.01 5.53.8-4 3.9.94 5.49L10 14.1l-4.94 2.6.94-5.49-4-3.9 5.53-.8z"
-            fill="white"
-            stroke="white"
-            strokeWidth="0.5"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
-
-      <span
-        className={`${cfg.text} tracking-tight leading-none ${
-          theme === 'dark' ? 'text-white' : 'text-slate-900'
-        }`}
-        aria-hidden="true"
-      >
-        my<span className="text-amber-500">ReviewGate</span>
+    <div dir="ltr" className={`flex items-center ${cfg.gap} select-none`} role="img" aria-label="Staroo">
+      <LogoMark size={cfg.mark} theme={theme} />
+      <span className={`${wordmark.className} ${cfg.text} tracking-tight leading-none ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`} aria-hidden="true">
+        staroo
       </span>
     </div>
   )

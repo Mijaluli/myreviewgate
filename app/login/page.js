@@ -85,18 +85,15 @@ export default function LoginPage() {
         <div className="hidden lg:flex lg:w-1/2 bg-slate-900 flex-col justify-between p-12">
           <Logo size="md" theme="dark" />
           <div>
-            <blockquote className="text-white text-2xl font-bold leading-snug mb-4">
-              "הפוך כל לקוח<br />למדרג."
-            </blockquote>
+            <p className="text-white text-2xl font-bold leading-snug mb-4">
+              כל ביקורות Google שלך,<br />עם תגובה שכבר מחכה.
+            </p>
             <p className="text-slate-400 text-sm leading-relaxed">
-              myReviewGate נותן ללקוח לבחור: ביקורת בגוגל<br />
-              או הודעה פרטית אליך — בלחיצה אחת.
+              ה-AI מנסח תגובה לכל ביקורת חדשה.<br />
+              מאשרים, והיא מתפרסמת ב-Google.
             </p>
           </div>
-          <div className="flex items-center gap-8 text-slate-500 text-xs">
-            <span>⭐ 4.9/5 דירוג ממוצע</span>
-            <span>📍 מאות עסקים</span>
-          </div>
+          <div />
         </div>
 
         {/* Right panel */}
