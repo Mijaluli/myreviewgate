@@ -171,7 +171,6 @@ function Sidebar({ active, setActive, onLogout, isChain }) {
               ? 'bg-amber-500 text-white shadow-sm'
               : 'text-slate-400 hover:text-white hover:bg-white/10'
           }`}>
-          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${active === id ? 'bg-white' : 'bg-slate-600'}`} />
           {label}
         </button>
       ))}
