@@ -13,6 +13,7 @@ import ReplyProfile from '@/components/ReplyProfile'
 import ReviewsInbox from '@/components/ReviewsInbox'
 import BranchStats from '@/components/BranchStats'
 import QRDownload from '@/components/QRDownload'
+import BulkBranchEdit from '@/components/BulkBranchEdit'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
 import Image from 'next/image'
@@ -216,6 +217,7 @@ function DashboardPage() {
   const [googleLocations,  setGoogleLocations]  = useState(null) // the Google account's locations, for linking branches
   const [selectedLocation, setSelectedLocation] = useState(null) // null = all chain
   const [showAddLocation,  setShowAddLocation]  = useState(false)
+  const [showBulkEdit,     setShowBulkEdit]     = useState(false)
   const [locationForm,     setLocationForm]     = useState({ name: '', suffix: '', address: '', google_review_url: '' })
   const [locationSaving,   setLocationSaving]   = useState(false)
   const [locationMsg,      setLocationMsg]      = useState(null)
@@ -938,28 +940,39 @@ function DashboardPage() {
             <div className="flex flex-col gap-5 max-w-5xl">
 
               {/* Header */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <h2 className="text-lg font-black text-slate-900">סניפים</h2>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {chainInfo ? `${chainInfo.used} / ${chainInfo.max_locations} סניפים` : `${locations.length} סניפים פעילים`}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {locations.some(l => l.google_location_name) && (
+                    <button onClick={() => setShowBulkEdit(true)}
+                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition whitespace-nowrap">
+                      עריכה מרוכזת ב-Google
+                    </button>
+                  )}
                   {locations.length > 0 && (
                     <a href="/dashboard/qr" target="_blank" rel="noreferrer"
-                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition">
+                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition whitespace-nowrap">
                       הדפס QR לכל הסניפים
                     </a>
                   )}
                   <button
                     onClick={() => { setShowAddLocation(true); setLocationMsg(null) }}
                     disabled={chainInfo && chainInfo.used >= chainInfo.max_locations}
-                    className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                    className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                     <Plus size={15}/> הוסף סניף
                   </button>
                 </div>
               </div>
+
+              {showBulkEdit && (
+                <BulkBranchEdit locations={locations} onClose={() => setShowBulkEdit(false)}
+                  onPhoneSaved={(id, phone) => setLocations(prev => prev.map(l => l.id === id ? { ...l, phone } : l))} />
+              )}
 
               {/* Limit banner */}
               {chainInfo && chainInfo.used >= chainInfo.max_locations && (
@@ -1064,7 +1077,7 @@ function DashboardPage() {
                         <div>
                           <p className="font-black text-slate-900 text-sm">{loc.name}</p>
                           {loc.address && <p className="text-[11px] text-slate-400 mt-0.5">{loc.address}</p>}
-                          <input defaultValue={loc.phone ?? ''} placeholder="טלפון הסניף" dir="ltr"
+                          <input key={loc.phone ?? ''} defaultValue={loc.phone ?? ''} placeholder="טלפון הסניף" dir="ltr"
                             onBlur={e => e.target.value !== (loc.phone ?? '') && handleUpdateLocation(loc.id, { phone: e.target.value || null })}
                             className="text-[11px] text-slate-500 mt-1 px-2 py-1 rounded-lg border border-slate-100 w-36 focus:outline-none focus:ring-1 focus:ring-amber-400" />
                           {loc.google_rating != null && (
