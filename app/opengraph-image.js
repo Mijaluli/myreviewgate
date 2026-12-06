@@ -74,7 +74,7 @@ export default function OGImage() {
           maxWidth: '700px',
           lineHeight: 1.4,
         }}>
-          Collect real reviews and private feedback in one dashboard
+          Read and answer every Google review in one dashboard
         </div>
 
         {/* Platform pills */}

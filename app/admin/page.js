@@ -493,7 +493,6 @@ export default function AdminPage() {
   /* platform totals */
   const totalViews    = allEvents.filter(e => e.event_type === 'view').length
   const totalGoogle   = allEvents.filter(e => e.event_type === 'click_google').length
-  const totalPrivate  = allEvents.filter(e => e.event_type === 'click_private').length
 
   return (
     <div className="min-h-screen bg-[#f7f6f3]" dir="rtl">
@@ -618,7 +617,6 @@ export default function AdminPage() {
                           <MiniStat icon={Eye}              value={ev(s.id,'view')}         label="כניסות" />
                           <MiniStat icon={Eye}              value={evToday(s.id,'view')}     label="היום" />
                           <MiniStat icon={MousePointerClick} value={ev(s.id,'click_google')} label="קליקים גוגל" />
-                          <MiniStat icon={MousePointerClick} value={ev(s.id,'click_private')} label="קליקים פרטי" />
                         </div>
                       </div>
                       <div className="flex flex-col gap-2 flex-shrink-0">
@@ -688,7 +686,7 @@ export default function AdminPage() {
             <h2 className="text-lg font-black text-slate-900 mb-4">סטטיסטיקות פלטפורמה</h2>
             <div className="flex flex-col gap-4">
               {/* Summary cards */}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="card p-4 text-center">
                   <p className="text-2xl font-black text-slate-900">{totalViews}</p>
                   <p className="text-xs text-slate-400 mt-1">סה״כ כניסות</p>
@@ -696,10 +694,6 @@ export default function AdminPage() {
                 <div className="card p-4 text-center">
                   <p className="text-2xl font-black text-amber-500">{totalGoogle}</p>
                   <p className="text-xs text-slate-400 mt-1">קליקים גוגל</p>
-                </div>
-                <div className="card p-4 text-center">
-                  <p className="text-2xl font-black text-slate-700">{totalPrivate}</p>
-                  <p className="text-xs text-slate-400 mt-1">קליקים פרטי</p>
                 </div>
               </div>
 
@@ -715,7 +709,6 @@ export default function AdminPage() {
                         <th className="px-4 py-3 text-xs font-bold text-slate-500">שם העסק</th>
                         <th className="px-4 py-3 text-xs font-bold text-slate-500">כניסות</th>
                         <th className="px-4 py-3 text-xs font-bold text-slate-500">גוגל</th>
-                        <th className="px-4 py-3 text-xs font-bold text-slate-500">פרטי</th>
                         <th className="px-4 py-3 text-xs font-bold text-slate-500">סטטוס</th>
                       </tr>
                     </thead>
@@ -725,7 +718,6 @@ export default function AdminPage() {
                           <td className="px-4 py-3 font-bold text-slate-900">{s.name}</td>
                           <td className="px-4 py-3 text-slate-600">{ev(s.id,'view')}</td>
                           <td className="px-4 py-3 text-amber-600 font-bold">{ev(s.id,'click_google')}</td>
-                          <td className="px-4 py-3 text-slate-600">{ev(s.id,'click_private')}</td>
                           <td className="px-4 py-3">
                             <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                               s.status === 'approved'  ? 'bg-emerald-100 text-emerald-700' :
