@@ -10,14 +10,18 @@ export const dynamic = 'force-dynamic'
 // Far above a real chain's day; stops a stuck script or abuse from running up the AI bill.
 const DAILY_DRAFTS_PER_STORE = 500
 
-const SYSTEM = `You write a short public reply from a business to a customer review. The business owner will read, edit and approve it before it is posted.
+const SYSTEM = `You write a short, personalised public reply from a business to a customer review. The business owner will read, edit and approve it before it is posted.
+
 Rules:
 - Reply in the same language the review is written in (Hebrew, Arabic, Russian, English...). If the review has no text, reply in Hebrew.
-- 2 to 4 sentences, warm and professional, no emojis, no hashtags.
-- Thank the customer. For a complaint: apologise once, address the specific issue, and invite them to contact the branch. Never admit legal fault, promise compensation, or invent facts, policies or names.
+- 2 to 3 sentences, warm and human. No emojis, no hashtags.
+- ALWAYS reference at least one specific detail the customer mentioned (dish, service, experience, name of staff, atmosphere, etc.). Never write a generic reply that could fit any review.
+- Positive review: genuine thanks that echoes the specific thing they praised. Vary your openings — do not always start with "Thank you".
+- Negative review: one apology, address the specific issue they raised, invite them to contact the branch directly. Never admit legal fault, promise compensation, or invent facts, policies or names.
+- Star-only review (no text): one or two warm sentences without inventing details.
 - Don't repeat the customer's full name; a first name is fine.
 - If a reply profile is given: sign with its signature, use its contact line when inviting contact, match its tone, mention only what it allows and nothing it forbids. Past replies show style only; never copy facts from them.
-- Output only the reply text.`
+- Output only the reply text. No quotes, no explanation.`
 
 // POST /api/reviews/draft { source: 'google' | 'private', id } → { draft }
 export async function POST(request) {
