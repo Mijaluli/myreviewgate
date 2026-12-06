@@ -224,6 +224,7 @@ function DashboardPage() {
   const [googleRating,     setGoogleRating]     = useState(null)
   const [googleTotal,      setGoogleTotal]      = useState(null)
   const [googleSyncMsg,    setGoogleSyncMsg]    = useState(null)
+  const [googleMenuOpen,   setGoogleMenuOpen]   = useState(false)
   const [instagramConnected, setInstagramConnected] = useState(false)
   const [instagramUsername,  setInstagramUsername]  = useState(null)
   const [instagramFollowers, setInstagramFollowers] = useState(null)
@@ -463,6 +464,33 @@ function DashboardPage() {
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
+  async function syncGoogle() {
+    setGoogleMenuOpen(false)
+    setGoogleSyncing(true)
+    setGoogleSyncMsg(null)
+    try {
+      const s = await fetch('/api/google/oauth-sync', { method: 'POST' })
+      if (!s.ok) setGoogleSyncMsg(await s.json().catch(() => ({})))
+      const d = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
+      setGoogleReviews(d.reviews ?? [])
+      setGoogleRating(d.google_rating ?? null)
+      setGoogleTotal(d.google_review_count ?? null)
+    } finally {
+      setGoogleSyncing(false)
+    }
+  }
+
+  async function disconnectGoogle() {
+    setGoogleMenuOpen(false)
+    if (!confirm('להתנתק מ-Google Business?')) return
+    await fetch('/api/google/disconnect', { method: 'POST' })
+    setGoogleConnected(false)
+    setGoogleReviews([])
+    setGoogleRating(null)
+    setGoogleTotal(null)
+    setGoogleSyncMsg(null)
+  }
+
   // The AI reply written at sync opens ready in the box; one is written now only if it is missing.
   function openReply(r) {
     setReplyOpenId(r.id)
@@ -618,6 +646,28 @@ function DashboardPage() {
             <p className="text-xs text-slate-400">{today}</p>
           </div>
           <div className="flex items-center gap-3">
+            {googleConnected && (
+              <div className="relative">
+                <button onClick={() => setGoogleMenuOpen(o => !o)} disabled={googleSyncing}
+                  className="flex items-center gap-2 border border-slate-200 hover:bg-slate-50 rounded-xl px-3 py-2 text-xs text-slate-600 transition disabled:opacity-60">
+                  <span className={`w-2 h-2 rounded-full ${googleSyncMsg ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                  <span className="font-semibold">Google</span>
+                  <span className="text-slate-400 hidden sm:inline">· {googleSyncing ? 'מסנכרן...' : syncedAgo(googleReviews)}</span>
+                </button>
+                {googleMenuOpen && (
+                  <div className="absolute left-0 top-full mt-1 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm">
+                    <button onClick={syncGoogle} className="w-full text-right px-3 py-2 hover:bg-slate-50 text-slate-700">סנכרן עכשיו</button>
+                    <button onClick={disconnectGoogle} className="w-full text-right px-3 py-2 hover:bg-slate-50 text-red-600">התנתק מ-Google</button>
+                  </div>
+                )}
+                {googleSyncMsg && (
+                  <p className="absolute left-0 top-full mt-1 w-56 text-[11px] font-semibold text-red-500 bg-white border border-red-100 rounded-lg px-2 py-1">
+                    {googleSyncMsg.error ?? 'הסנכרון נכשל'}
+                    {googleSyncMsg.reconnect && <> · <a href="/api/google/auth" className="underline">התחברו מחדש</a></>}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
               <div className="w-6 h-6 rounded-lg bg-amber-100 flex items-center justify-center overflow-hidden flex-shrink-0">
                 {store.logo_url
@@ -718,59 +768,6 @@ function DashboardPage() {
                   </a>
                 </div>
               )}
-              {googleConnected && (
-                <div className="bg-emerald-50 border border-emerald-100 rounded-2xl px-5 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <svg viewBox="0 0 24 24" width="18" height="18" className="flex-shrink-0">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                    </svg>
-                    <p className="text-sm font-semibold text-emerald-800 flex-1">Google Business מחובר ✓</p>
-                    <span className="text-xs text-emerald-600 hidden sm:block">מתעדכן אוטומטית כל יום</span>
-                    <button
-                      onClick={async () => {
-                        setGoogleSyncing(true)
-                        setGoogleSyncMsg(null)
-                        try {
-                          const s = await fetch('/api/google/oauth-sync', { method: 'POST' })
-                          if (!s.ok) setGoogleSyncMsg(await s.json().catch(() => ({})))
-                          const d = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json())
-                          setGoogleReviews(d.reviews ?? [])
-                          setGoogleRating(d.google_rating ?? null)
-                          setGoogleTotal(d.google_review_count ?? null)
-                        } finally {
-                          setGoogleSyncing(false)
-                        }
-                      }}
-                      disabled={googleSyncing}
-                      className="text-xs text-emerald-600 hover:text-emerald-800 transition flex-shrink-0 font-semibold disabled:opacity-50">
-                      {googleSyncing ? 'מסנכרן...' : 'סנכרן עכשיו'}
-                    </button>
-                    <button
-                      onClick={async () => {
-                        if (!confirm('להתנתק מ-Google Business?')) return
-                        await fetch('/api/google/disconnect', { method: 'POST' })
-                        setGoogleConnected(false)
-                        setGoogleReviews([])
-                        setGoogleRating(null)
-                        setGoogleTotal(null)
-                        setGoogleSyncMsg(null)
-                      }}
-                      className="text-xs text-slate-400 hover:text-red-500 transition flex-shrink-0 underline">
-                      התנתק
-                    </button>
-                  </div>
-                  {googleSyncMsg && (
-                    <p className="text-xs mt-2 font-semibold text-red-500">
-                      {googleSyncMsg.error ?? 'הסנכרון נכשל'}
-                      {googleSyncMsg.reconnect && <> · <a href="/api/google/auth" className="underline">התחברו מחדש</a></>}
-                    </p>
-                  )}
-                </div>
-              )}
-
               {/* Instagram connect banner — hidden until Meta App is approved/configured */}
               {INSTAGRAM_ENABLED && !instagramConnected && (
                 <div className="bg-white border border-pink-100 rounded-2xl px-5 py-4">
@@ -830,28 +827,6 @@ function DashboardPage() {
                   </div>
                 </div>
               )}
-
-              {/* NFC link bar — hidden for chain with no branch selected */}
-              {(!isChain || selectedLocation) && (() => {
-                const nfcSlug = selectedLocation ? selectedLocation.slug : store.slug
-                const nfcUrl  = `https://myreviewgate.com/${nfcSlug}`
-                return (
-                  <div className="bg-amber-50 border border-amber-100 rounded-2xl px-5 py-3.5 flex items-center gap-3">
-                    <span className="text-xs font-bold text-amber-600 whitespace-nowrap">קישור NFC/QR:</span>
-                    <span className="text-xs font-mono text-amber-800 flex-1 truncate" dir="ltr">{nfcUrl}</span>
-                    <button onClick={async () => {
-                      await navigator.clipboard.writeText(nfcUrl)
-                      setCopied(true); setTimeout(() => setCopied(false), 2000)
-                    }} className="flex items-center gap-1.5 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-amber-400 transition flex-shrink-0">
-                      {copied ? <><Check size={12}/> הועתק!</> : <><Copy size={12}/> העתק</>}
-                    </button>
-                    <a href={`/${nfcSlug}`} target="_blank" rel="noreferrer"
-                      className="p-1.5 text-amber-500 hover:text-amber-700 transition flex-shrink-0">
-                      <ExternalLink size={14}/>
-                    </a>
-                  </div>
-                )
-              })()}
 
               {/* Stats — 4 cards */}
               {(() => {
@@ -1514,6 +1489,17 @@ function DashboardPage() {
 
     </div>
   )
+}
+
+// "סונכרן לפני 5 דק'" from the newest synced_at among the stored reviews.
+function syncedAgo(reviews) {
+  const last = Math.max(0, ...reviews.map(r => Date.parse(r.synced_at) || 0))
+  if (!last) return 'מחובר'
+  const min = Math.round((Date.now() - last) / 60_000)
+  if (min < 1) return 'סונכרן עכשיו'
+  if (min < 60) return `סונכרן לפני ${min} דק'`
+  if (min < 1440) return `סונכרן לפני ${Math.round(min / 60)} שע'`
+  return `סונכרן לפני ${Math.round(min / 1440)} ימים`
 }
 
 export default function DashboardPageWrapper() {

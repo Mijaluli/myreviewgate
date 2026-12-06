@@ -29,6 +29,8 @@ export default function SelectBusinessPage() {
       .then(d => {
         if (d.error) { setError(d.error); return }
         setLocations(d.locations ?? [])
+        // One business on the account: nothing to choose.
+        if (d.locations?.length === 1) selectBusiness(d.locations[0])
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))

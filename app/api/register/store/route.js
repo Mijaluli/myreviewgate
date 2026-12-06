@@ -53,20 +53,29 @@ export async function POST(req) {
   })
 
   // Insert store as pending
-  const { error } = await admin.from('stores').insert({
+  const { data: newStore, error } = await admin.from('stores').insert({
     user_id: userId,
     name,
     slug,
     google_review_url: googleUrl,
     owner_email: ownerEmail,
     status: 'pending',
-  })
+  }).select('id').single()
 
   if (error) {
     const msg = error.message?.includes('unique')
       ? 'כתובת ה-URL הזו כבר תפוסה. בחר אחרת.'
       : error.message
     return NextResponse.json({ error: msg }, { status: 500 })
+  }
+
+  // A Google signup already granted Business access at sign-in; it becomes this store's connection.
+  const { data: pending } = await admin.from('pending_google_tokens').select('*').eq('user_id', userId).maybeSingle()
+  if (pending) {
+    const { user_id, ...token } = pending
+    const { error: moveErr } = await admin.from('google_oauth_tokens').upsert({ store_id: newStore.id, ...token }, { onConflict: 'store_id' })
+    if (moveErr) console.error('google token move failed', newStore.id, moveErr)
+    else await admin.from('pending_google_tokens').delete().eq('user_id', userId)
   }
 
   // Notify admin about new pending store
