@@ -35,7 +35,7 @@ async function getStore(slug) {
   // Get parent store for logo + status + fallback google_review_url + custom_links
   const { data: parentStore } = await svc()
     .from('stores')
-    .select('id, logo_url, google_review_url, custom_links, status')
+    .select('id, name, logo_url, google_review_url, custom_links, status')
     .eq('id', loc.store_id)
     .single()
 
@@ -46,6 +46,7 @@ async function getStore(slug) {
     _store_id: parentStore.id,
     _type: 'location',
     name: loc.name,
+    store_name: parentStore.name,
     logo_url: parentStore.logo_url,
     google_review_url: loc.google_review_url || parentStore.google_review_url,
     custom_links: parentStore.custom_links,
