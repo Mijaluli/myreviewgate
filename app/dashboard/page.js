@@ -248,6 +248,8 @@ function DashboardPage() {
   useEffect(() => { replyOpenRef.current = replyOpenId }, [replyOpenId])
   const [replyDraft,       setReplyDraft]       = useState('')
   const [replySaving,      setReplySaving]      = useState(false)
+  const [replyDraftingId,  setReplyDraftingId]  = useState(null)
+  const [replyNote,        setReplyNote]        = useState(null)
   const [supportForm,      setSupportForm]      = useState({ category: 'טכני', message: '' })
   const [supportSending,   setSupportSending]   = useState(false)
   const [supportSent,      setSupportSent]      = useState(false)
@@ -461,20 +463,34 @@ function DashboardPage() {
     setLocations(prev => prev.filter(l => l.id !== id))
   }
 
+  // The AI reply written at sync opens ready in the box; one is written now only if it is missing.
+  function openReply(r) {
+    setReplyOpenId(r.id)
+    setReplyDraft(r.ai_draft || '')
+    setReplyNote(null)
+    if (!r.ai_draft) handleSuggestReply(r)
+  }
+
   async function handleSuggestReply(r) {
-    setReplySaving(true)
+    setReplyDraftingId(r.id)
+    setReplyNote(null)
     try {
       const res = await fetch('/api/reviews/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: r.id }),
       })
-      const d = await res.json()
+      const d = await res.json().catch(() => ({}))
       // The box may have moved to another review while the AI was writing.
-      if (res.ok && replyOpenRef.current === r.id) setReplyDraft(d.draft)
-      else alert(`שגיאה: ${d.error}`)
+      if (replyOpenRef.current !== r.id) return
+      if (res.ok) {
+        setReplyDraft(d.draft)
+        setGoogleReviews(prev => prev.map(f => f.id === r.id ? { ...f, ai_draft: d.draft } : f))
+      } else {
+        setReplyNote(d.error || 'ה-AI לא זמין כרגע, אפשר לכתוב תגובה בעצמכם')
+      }
     } finally {
-      setReplySaving(false)
+      setReplyDraftingId(cur => cur === r.id ? null : cur)
     }
   }
 
@@ -495,8 +511,8 @@ function DashboardPage() {
         setReplyOpenId(null)
         setReplyDraft('')
       } else {
-        const { error } = await res.json()
-        alert(`שגיאה: ${error}`)
+        const { error } = await res.json().catch(() => ({}))
+        setReplyNote(error || 'הפרסום ב-Google נכשל, נסו שוב')
       }
     } finally {
       setReplySaving(false)
@@ -1283,17 +1299,26 @@ function DashboardPage() {
                                 </div>
                               ) : replyOpenId === r.id ? (
                                 <div className="mt-2 flex flex-col gap-2">
-                                  <textarea value={replyDraft} onChange={e => setReplyDraft(e.target.value)}
-                                    rows={2} placeholder="כתוב תגובה ללקוח..."
-                                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-none" />
+                                  {replyDraftingId === r.id ? (
+                                    <div className="w-full h-[68px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex flex-col gap-2 animate-pulse" aria-label="ה-AI כותב תגובה">
+                                      <div className="h-2 rounded bg-slate-200 w-11/12" />
+                                      <div className="h-2 rounded bg-slate-200 w-4/5" />
+                                      <div className="h-2 rounded bg-slate-200 w-2/3" />
+                                    </div>
+                                  ) : (
+                                    <textarea value={replyDraft} onChange={e => setReplyDraft(e.target.value)}
+                                      rows={4} placeholder="כתוב תגובה ללקוח..."
+                                      className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 transition resize-y" />
+                                  )}
+                                  {replyNote && <p className="text-[11px] text-red-600">{replyNote}</p>}
                                   <div className="flex gap-2">
-                                    <button onClick={() => handleSendReply(r)} disabled={replySaving || !replyDraft.trim()}
+                                    <button onClick={() => handleSendReply(r)} disabled={replySaving || replyDraftingId === r.id || !replyDraft.trim()}
                                       className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-400 disabled:opacity-50 transition">
                                       {replySaving ? 'רגע...' : 'אשר ופרסם ב-Google'}
                                     </button>
-                                    <button onClick={() => handleSuggestReply(r)} disabled={replySaving}
+                                    <button onClick={() => handleSuggestReply(r)} disabled={replySaving || replyDraftingId === r.id}
                                       className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 hover:bg-amber-50 disabled:opacity-50 transition">
-                                      הצע תגובה עם AI
+                                      נסח מחדש
                                     </button>
                                     <button onClick={() => { setReplyOpenId(null); setReplyDraft('') }}
                                       className="text-xs text-slate-400 hover:text-slate-600 transition">
@@ -1311,9 +1336,9 @@ function DashboardPage() {
                                   ))}
                                 </div>
                               ) : (
-                                <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
+                                <button onClick={() => openReply(r)}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
-                                  הגב ב-Google
+                                  {r.ai_draft ? 'תגובת AI מוכנה · צפו ואשרו' : 'הגב ב-Google'}
                                 </button>
                               )}
                           </div>
