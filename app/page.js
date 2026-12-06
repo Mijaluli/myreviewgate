@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, CheckCircle, TrendingUp, Shield, Zap, MessageSquare, BarChart2, Link2, Inbox, MessageSquareReply } from 'lucide-react'
+import { Star, ChevronDown, CheckCircle, Shield, Link2, Inbox, MessageSquareReply, Sparkles, QrCode } from 'lucide-react'
 import SiteFooter from '@/components/SiteFooter'
+import Logo from '@/components/Logo'
 
-/* ── Platform SVG logos ──────────────────────────────── */
 function GoogleLogo({ size = 36 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48">
@@ -17,358 +17,202 @@ function GoogleLogo({ size = 36 }) {
   )
 }
 
-function FacebookLogo({ size = 36 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48">
-      <circle cx="24" cy="24" r="24" fill="#1877F2"/>
-      <path fill="white" d="M33 24h-6v18h-6V24h-4v-6h4v-3.5C21 10.9 23.2 9 27 9h4v6h-2.5c-1.4 0-1.5.6-1.5 1.5V18h5l-1 6z"/>
-    </svg>
-  )
-}
+const stars = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n)
 
-function InstagramLogo({ size = 36 }) {
-  // Clean centered Instagram logo — purple→pink→orange→yellow gradient
-  // Unique gradient id per copy: a shared id breaks when the first copy sits in a hidden block.
-  const gid = `ig${useId().replace(/:/g, '')}`
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <defs>
-        <radialGradient id={gid} cx="30%" cy="105%" r="130%">
-          <stop offset="0%" stopColor="#ffd600"/>
-          <stop offset="20%" stopColor="#ff7a00"/>
-          <stop offset="45%" stopColor="#ff0069"/>
-          <stop offset="70%" stopColor="#d300c5"/>
-          <stop offset="100%" stopColor="#7638fa"/>
-        </radialGradient>
-      </defs>
-      <rect width="100" height="100" rx="24" fill={`url(#${gid})`}/>
-      {/* Outer rounded square white stroke */}
-      <rect x="14" y="14" width="72" height="72" rx="18" fill="none" stroke="white" strokeWidth="6.5"/>
-      {/* Lens ring */}
-      <circle cx="50" cy="50" r="17" fill="none" stroke="white" strokeWidth="6.5"/>
-      {/* Flash dot */}
-      <circle cx="73" cy="27" r="5" fill="white"/>
-    </svg>
-  )
-}
-
-function WhatsAppLogo({ size = 36 }) {
-  const gid = `wa${useId().replace(/:/g, '')}`
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id={gid} x1="50%" y1="0%" x2="50%" y2="100%">
-          <stop offset="0%" stopColor="#57D163"/>
-          <stop offset="100%" stopColor="#23A94B"/>
-        </linearGradient>
-      </defs>
-      {/* White outer shape — speech bubble with tail */}
-      <path fill="white" d="M50 2C23.5 2 2 23.5 2 50c0 8.5 2.2 16.5 6.1 23.4L2 98l25.4-6.6C33.8 95 41.7 97 50 97c26.5 0 48-21.5 48-48S76.5 2 50 2z"/>
-      {/* Green speech bubble fill */}
-      <path fill={`url(#${gid})`} d="M50 10c-22.1 0-40 17.9-40 40 0 7.5 2.1 14.6 5.8 20.6L12 90l20.2-5.3C37.7 87.4 43.7 89 50 89c22.1 0 40-17.9 40-40S72.1 10 50 10z"/>
-      {/* Phone handset — clean simple shape */}
-      <path fill="white" d="
-        M35 34c0-1.1.9-2 2-2h5.5c.9 0 1.7.6 1.9 1.5l2 8c.2.8-.1 1.7-.8 2.2l-3 2.1c2.3 5 6.5 9.2 11.5 11.5l2.1-3c.5-.7 1.4-1 2.2-.8l8 2c.9.2 1.5 1 1.5 1.9V63c0 1.1-.9 2-2 2-18.2 0-33-14.8-33-31z
-      "/>
-    </svg>
-  )
-}
-
-function TripAdvisorLogo({ size = 36 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48">
-      <circle cx="24" cy="24" r="24" fill="#34E0A1"/>
-      {/* Owl face - Tripadvisor style */}
-      <g transform="translate(24,22)">
-        {/* Left eye ring */}
-        <circle cx="-8" cy="0" r="7.5" fill="black"/>
-        <circle cx="-8" cy="0" r="5" fill="#34E0A1"/>
-        <circle cx="-8" cy="0" r="3" fill="black"/>
-        <circle cx="-6.5" cy="-1.5" r="1" fill="white"/>
-        {/* Right eye ring */}
-        <circle cx="8" cy="0" r="7.5" fill="black"/>
-        <circle cx="8" cy="0" r="5" fill="#34E0A1"/>
-        <circle cx="8" cy="0" r="3" fill="black"/>
-        <circle cx="9.5" cy="-1.5" r="1" fill="white"/>
-        {/* Top arch connecting eyes */}
-        <path d="M-16,-2 Q-8,-14 0,-2 Q8,-14 16,-2" fill="none" stroke="black" strokeWidth="2.5" strokeLinecap="round"/>
-        {/* Beak */}
-        <path d="M-2,4 L0,7 L2,4 Z" fill="black"/>
-      </g>
-    </svg>
-  )
-}
-
-/* ── Dashboard Mockup ──────────────────────────────────── */
+/* ── Dashboard mockup: one review with its AI reply waiting (sample data) ── */
 function DashboardMockup() {
   return (
-    <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 w-full">
-      {/* RTL: sidebar on RIGHT, content on LEFT */}
-      <div className="flex flex-row-reverse">
-        {/* Sidebar — right side, hidden on mobile */}
-        <div className="hidden md:block bg-slate-900 w-40 flex-shrink-0 p-3" dir="rtl">
-          {/* Full logo */}
-          <div className="flex items-center gap-2 px-2 py-2 mb-4">
-            <div className="w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center"
-              style={{background:'linear-gradient(135deg,#fbbf24 0%,#f59e0b 60%,#ea8f00 100%)'}}>
-              <Star size={13} className="text-white fill-white" />
-            </div>
-            <span className="text-[11px] font-black whitespace-nowrap" style={{color:'#fff'}}>
-              my<span style={{color:'#fbbf24'}}>ReviewGate</span>
-            </span>
-          </div>
-          {[
-            { label: 'דשבורד', active: true },
-            { label: 'ביקורות', active: false },
-            { label: 'הזמנות', active: false },
-            { label: 'אנליטיקה', active: false },
-            { label: 'דוחות', active: false },
-            { label: 'הגדרות', active: false },
-          ].map(item => (
-            <div key={item.label}
-              className={`flex items-center gap-2 px-2 py-2 rounded-lg mb-0.5 text-[10px] cursor-default ${item.active ? 'bg-amber-500 text-white' : 'text-slate-400'}`}>
-              <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${item.active ? 'bg-white' : 'bg-slate-600'}`} />
-              <span>{item.label}</span>
-            </div>
-          ))}
+    <div dir="rtl" className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 w-full flex">
+      <div className="hidden md:block bg-slate-900 w-40 flex-shrink-0 p-3">
+        <div className="px-2 py-2 mb-4"><Logo size="sm" theme="dark" /></div>
+        {['דשבורד', 'סניפים', 'כל הביקורות', 'הגדרות'].map((l, i) => (
+          <div key={l} className={`px-2 py-2 rounded-lg mb-0.5 text-[11px] ${i === 2 ? 'bg-amber-500 text-white font-bold' : 'text-slate-400'}`}>{l}</div>
+        ))}
+      </div>
+
+      <div className="flex-1 p-4 md:p-5 min-w-0">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-sm font-black text-slate-900">ביקורות שעוד לא נענו</span>
+          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 rounded-full px-2 py-0.5">3 ממתינות</span>
         </div>
 
-        {/* Main content */}
-        <div className="flex-1 p-4 bg-white overflow-hidden" dir="ltr">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-black text-slate-900">Dashboard</span>
-            <span className="text-[9px] text-slate-400 border border-slate-200 rounded-lg px-2 py-1">May 1 – May 31, 2024 ▾</span>
+        <div className="border border-slate-100 rounded-xl p-3 mb-3">
+          <div className="flex items-center gap-2 mb-1.5">
+            <GoogleLogo size={14} />
+            <span className="text-xs font-bold text-slate-800">דנה כ.</span>
+            <span className="text-xs text-amber-400">{stars(2)}</span>
+            <span className="text-[10px] text-slate-400 mr-auto">סניף הרצליה · לפני שעה</span>
           </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-4 gap-2 mb-3">
-            {[
-              { l:'Total Reviews', v:'2,543', g:'+36%', stars:null },
-              { l:'Average Rating', v:'4.6', g:'+0.3', stars:'★★★★★' },
-              { l:'New Reviews', v:'127', g:'+12%', stars:null },
-              { l:'Response Rate', v:'92%', g:'+8%', stars:null },
-            ].map(s => (
-              <div key={s.l} className="border border-slate-100 rounded-xl p-2 overflow-hidden">
-                <p className="text-[7px] text-slate-400 mb-1 leading-tight">{s.l}</p>
-                <p className="text-xs font-black text-slate-900 leading-tight">{s.v}</p>
-                {s.stars && <p className="text-[8px] text-amber-400 leading-tight">{s.stars}</p>}
-                <p className="text-[7px] font-bold text-emerald-500">▲ {s.g}</p>
-              </div>
-            ))}
+          <p className="text-xs text-slate-600 leading-relaxed mb-3">חיכינו 40 דקות למנה, והיא הגיעה קרה. חבל, כי בדרך כלל אנחנו נהנים פה.</p>
+          <div className="bg-amber-50/60 border border-amber-100 rounded-lg p-2.5">
+            <p className="text-[10px] font-bold text-amber-700 mb-1 flex items-center gap-1"><Sparkles size={11} /> תגובה מוכנה</p>
+            <p className="text-xs text-slate-700 leading-relaxed">דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו. נשמח לפצות בביקור הבא.</p>
           </div>
-
-          {/* Charts */}
-          <div className="flex gap-2 mb-3">
-            <div className="flex-1 border border-slate-100 rounded-xl p-3">
-              <p className="text-[8px] font-bold text-slate-700 mb-2">Reviews Overview</p>
-              <svg viewBox="0 0 160 55" className="w-full">
-                {[55,41,28,14].map(y => (
-                  <line key={y} x1="0" y1={y} x2="160" y2={y} stroke="#f1f5f9" strokeWidth="0.5"/>
-                ))}
-                <polyline points="0,45 32,35 64,40 96,20 128,25 160,10" fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points="0,50 32,38 64,28 96,35 128,12 160,20" fill="none" stroke="#6366f1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points="0,52 32,47 64,42 96,45 128,32 160,28" fill="none" stroke="#ec4899" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points="0,48 32,44 64,47 96,38 128,36 160,33" fill="none" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                {['May 1','May 8','May 15','May 22','May 31'].map((l,i) => (
-                  <text key={l} x={i*40} y={65} fontSize="4.5" fill="#94a3b8">{l}</text>
-                ))}
-              </svg>
-            </div>
-
-            <div className="w-28 border border-slate-100 rounded-xl p-3">
-              <p className="text-[8px] font-bold text-slate-700 mb-1">Reviews by Source</p>
-              <svg viewBox="0 0 50 50" className="w-14 h-14 mx-auto mb-2">
-                <circle cx="25" cy="25" r="18" fill="none" stroke="#f59e0b" strokeWidth="9" strokeDasharray="50.9 56.5" strokeDashoffset="-14" transform="rotate(-90 25 25)"/>
-                <circle cx="25" cy="25" r="18" fill="none" stroke="#6366f1" strokeWidth="9" strokeDasharray="22.6 84.8" strokeDashoffset="-65" transform="rotate(-90 25 25)"/>
-                <circle cx="25" cy="25" r="18" fill="none" stroke="#ec4899" strokeWidth="9" strokeDasharray="16.96 90.5" strokeDashoffset="-87.5" transform="rotate(-90 25 25)"/>
-                <circle cx="25" cy="25" r="18" fill="none" stroke="#10b981" strokeWidth="9" strokeDasharray="11.3 96.1" strokeDashoffset="-104.5" transform="rotate(-90 25 25)"/>
-              </svg>
-              {[
-                { l:'Google',      c:'bg-amber-400',  p:'45%' },
-                { l:'Facebook',    c:'bg-indigo-500', p:'20%' },
-                { l:'Instagram',   c:'bg-pink-500',   p:'15%' },
-                { l:'WhatsApp',    c:'bg-emerald-500',p:'10%' },
-                // Tripadvisor: no real integration yet — don't advertise it until we connect it.
-                // { l:'Tripadvisor', c:'bg-cyan-400',   p:'10%' },
-              ].map(s => (
-                <div key={s.l} className="flex items-center justify-between mb-0.5">
-                  <div className="flex items-center gap-1">
-                    <div className={`w-1.5 h-1.5 rounded-full ${s.c}`} />
-                    <span className="text-[6.5px] text-slate-500">{s.l}</span>
-                  </div>
-                  <span className="text-[6.5px] font-bold text-slate-600">{s.p}</span>
-                </div>
-              ))}
-            </div>
+          <div className="flex gap-2 mt-2.5">
+            <span className="text-[11px] font-bold bg-amber-500 text-white rounded-lg px-3 py-1.5">אשר ופרסם ב-Google</span>
+            <span className="text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">נסח מחדש</span>
           </div>
+        </div>
 
-          {/* Latest Reviews */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[8px] font-black text-slate-700">Latest Reviews</span>
-              <span className="text-[7px] text-amber-600 font-bold">View All</span>
-            </div>
-            {[
-              { name:'Alice Johnson',  platform:'google',    text:'Amazing service and great experience!',          time:'2 min ago' },
-              { name:'Mark Thompson',  platform:'facebook',  text:'Very happy with the product. Highly recommend!', time:'15 min ago' },
-              { name:'Sarah Williams', platform:'google', text:'Love this place! Will come again.',              time:'1 hour ago' },
-              { name:'David Brown',    platform:'whatsapp',  text:'Quick response and excellent support.',           time:'2 hours ago' },
-            ].map((r,i) => (
-              <div key={i} className="flex items-center gap-2 py-1 border-b border-slate-50 last:border-0">
-                {/* Platform logo instead of letter */}
-                <div className="w-5 h-5 flex-shrink-0 flex items-center justify-center">
-                  {r.platform === 'google' && (
-                    <svg viewBox="0 0 48 48" className="w-5 h-5">
-                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                    </svg>
-                  )}
-                  {r.platform === 'facebook' && (
-                    <svg viewBox="0 0 48 48" className="w-5 h-5">
-                      <circle cx="24" cy="24" r="24" fill="#1877F2"/>
-                      <path fill="white" d="M33 24h-6v18h-6V24h-4v-6h4v-3.5C21 10.9 23.2 9 27 9h4v6h-2.5c-1.4 0-1.5.6-1.5 1.5V18h5l-1 6z"/>
-                    </svg>
-                  )}
-                  {/* Tripadvisor: no real integration yet — don't advertise it until we connect it.
-                  {r.platform === 'tripadvisor' && (
-                    <svg viewBox="0 0 100 100" className="w-5 h-5">
-                      <circle cx="50" cy="50" r="50" fill="#34E0A1"/>
-                      <circle cx="32" cy="52" r="13" fill="white"/>
-                      <circle cx="68" cy="52" r="13" fill="white"/>
-                      <circle cx="32" cy="52" r="7" fill="#000"/>
-                      <circle cx="68" cy="52" r="7" fill="#000"/>
-                      <circle cx="34" cy="50" r="2.5" fill="white"/>
-                      <circle cx="70" cy="50" r="2.5" fill="white"/>
-                      <path fill="white" d="M18 42 Q32 28 50 30 Q68 28 82 42 L75 42 Q65 34 50 35 Q35 34 25 42z"/>
-                      <path fill="white" d="M38 68 Q50 74 62 68 L58 63 Q50 68 42 63z"/>
-                    </svg>
-                  )} */}
-                  {r.platform === 'whatsapp' && (
-                    <svg viewBox="0 0 100 100" className="w-5 h-5">
-                      <path fill="white" d="M50 2C23.5 2 2 23.5 2 50c0 8.5 2.2 16.5 6.1 23.4L2 98l25.4-6.6C33.8 95 41.7 97 50 97c26.5 0 48-21.5 48-48S76.5 2 50 2z"/>
-                      <path fill="#25D366" d="M50 10c-22.1 0-40 17.9-40 40 0 7.5 2.1 14.6 5.8 20.6L12 90l20.2-5.3C37.7 87.4 43.7 89 50 89c22.1 0 40-17.9 40-40S72.1 10 50 10z"/>
-                      <path fill="white" d="M35 34c0-1.1.9-2 2-2h5.5c.9 0 1.7.6 1.9 1.5l2 8c.2.8-.1 1.7-.8 2.2l-3 2.1c2.3 5 6.5 9.2 11.5 11.5l2.1-3c.5-.7 1.4-1 2.2-.8l8 2c.9.2 1.5 1 1.5 1.9V63c0 1.1-.9 2-2 2-18.2 0-33-14.8-33-31z"/>
-                    </svg>
-                  )}
-                </div>
-                <span className="text-[7px] font-bold text-slate-700 w-16 flex-shrink-0 truncate">{r.name}</span>
-                <span className="text-amber-400 text-[7px] flex-shrink-0">★★★★★</span>
-                <span className="text-[7px] text-slate-400 flex-1 truncate">{r.text}</span>
-                <span className="text-[6.5px] text-slate-300 flex-shrink-0 whitespace-nowrap">{r.time}</span>
-              </div>
-            ))}
-          </div>
+        <div className="border border-slate-100 rounded-xl p-3 flex items-center gap-2">
+          <GoogleLogo size={14} />
+          <span className="text-xs font-bold text-slate-800">יוסי ל.</span>
+          <span className="text-xs text-amber-400">{stars(5)}</span>
+          <span className="text-xs text-slate-500 truncate flex-1">שירות מעולה, נחזור בטוח</span>
+          <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1"><Sparkles size={10} /> מוכנה</span>
         </div>
       </div>
     </div>
   )
 }
 
-/* ── Platform Card ─────────────────────────────────────── */
-function PlatformCard({ Logo, name, category, stars, dotColor }) {
+/* ── Hero demo: a review arrives, the AI reply types itself in, one click publishes it ── */
+const DEMO_REPLY = 'דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו, ונשמח לפצות בביקור הבא.'
+const TYPE_START = 18, TYPE_END = TYPE_START + Math.ceil(DEMO_REPLY.length / 2), CLICK = TYPE_END + 10, PUBLISHED = CLICK + 5, CYCLE = PUBLISHED + 30
+
+function HeroDemo() {
+  const [t, setT] = useState(PUBLISHED + 10) // first paint shows the finished state
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setT(0)
+    const id = setInterval(() => setT(x => (x + 1) % CYCLE), 100)
+    return () => clearInterval(id)
+  }, [])
+
+  const drafting = t >= 8 && t < TYPE_START
+  const typed = DEMO_REPLY.slice(0, Math.max(0, (t - TYPE_START) * 2))
+  const pressed = t >= CLICK && t < PUBLISHED
+  const published = t >= PUBLISHED
+
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-slate-100 px-4 py-3 flex items-center gap-3 w-56 flex-shrink-0">
-      <Logo size={36} />
-      <div>
-        <p className="font-black text-slate-900 text-sm">{name}</p>
-        <p className="text-slate-400 text-xs">{category}</p>
-        <div className="flex gap-0.5 mt-0.5">
-          {Array.from({length:5}).map((_,i) => (
-            <span key={i} className={`text-xs ${i < stars ? 'text-amber-400' : 'text-slate-200'}`}>★</span>
-          ))}
+    <div className="relative w-full max-w-lg mx-auto select-none" aria-hidden="true">
+      <div className="absolute -inset-8 bg-amber-200/40 blur-3xl rounded-full" />
+      <div dir="rtl" className="relative bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50/80">
+          <Logo size="sm" />
+          <span className="text-[11px] font-bold text-amber-700 bg-amber-100 rounded-full px-2.5 py-0.5">
+            {published ? '2 ממתינות' : '3 ממתינות'}
+          </span>
+        </div>
+
+        <div className={`p-5 transition-all duration-500 ${t >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
+          <div className="flex items-center gap-2 mb-2">
+            <GoogleLogo size={18} />
+            <span className="text-sm font-bold text-slate-800">דנה כ.</span>
+            <span className="text-sm text-amber-400">{stars(2)}</span>
+            <span className="text-[11px] text-slate-400 mr-auto">סניף הרצליה · עכשיו</span>
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed mb-4">חיכינו 40 דקות למנה, והיא הגיעה קרה. חבל, כי בדרך כלל אנחנו נהנים פה.</p>
+
+          <div className={`rounded-2xl p-3.5 min-h-[104px] border ${published ? 'bg-emerald-50 border-emerald-100 transition-colors duration-500' : 'bg-amber-50 border-amber-100'}`}>
+            <p className={`text-[11px] font-bold mb-1.5 flex items-center gap-1 ${published ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {published ? <><CheckCircle size={12} /> התגובה שלך ב-Google</> : <><Sparkles size={12} /> {drafting ? 'ה-AI מנסח תגובה…' : 'תגובה מוכנה'}</>}
+            </p>
+            {drafting ? (
+              <div className="space-y-2 pt-1">
+                <div className="h-2.5 rounded-full bg-amber-200/70 animate-pulse w-full" />
+                <div className="h-2.5 rounded-full bg-amber-200/70 animate-pulse w-4/5" />
+                <div className="h-2.5 rounded-full bg-amber-200/70 animate-pulse w-3/5" />
+              </div>
+            ) : (
+              <p className="text-sm text-slate-700 leading-relaxed">
+                {typed}
+                {t >= TYPE_START && t < TYPE_END && <span className="inline-block w-0.5 h-4 bg-amber-500 align-middle animate-pulse mr-0.5" />}
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-2 mt-4 h-9">
+            {published ? (
+              <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5 animate-fadeIn">
+                <CheckCircle size={16} /> פורסם ב-Google
+              </span>
+            ) : (
+              <>
+                <span className={`text-xs font-bold bg-amber-500 text-white rounded-xl px-4 flex items-center transition-transform duration-150 ${pressed ? 'scale-95 bg-amber-600' : ''} ${t < TYPE_END ? 'opacity-50' : ''}`}>
+                  אשר ופרסם ב-Google
+                </span>
+                <span className="text-xs font-semibold text-slate-600 border border-slate-200 rounded-xl px-4 flex items-center">עריכה</span>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
   )
 }
 
-/* ── Hero Visual — always LTR: cards → hub → dashboard ── */
-function HeroVisual() {
-  const platforms = [
-    { Logo: GoogleLogo,      name:'Google',      category:'ביקורות', stars:5, dotColor:'#f59e0b' },
-    { Logo: FacebookLogo,    name:'Facebook',    category:'בקרוב', stars:4, dotColor:'#6366f1' },
-    { Logo: InstagramLogo,   name:'Instagram',   category:'בקרוב', stars:4, dotColor:'#ec4899' },
-    { Logo: WhatsAppLogo,    name:'WhatsApp',    category:'בקרוב',   stars:5, dotColor:'#10b981' },
-    // Tripadvisor: no real integration yet — don't advertise it until we connect it.
-    // { Logo: TripAdvisorLogo, name:'Tripadvisor', category:'ביקורות', stars:4, dotColor:'#06b6d4' },
+/* ── Section with a big product picture; sides alternate ── */
+function Showcase({ eyebrow, title, text, points, flip, children }) {
+  return (
+    <section className="py-20 md:py-28 px-6">
+      <div className={`max-w-6xl mx-auto flex flex-col gap-12 lg:gap-20 items-center ${flip ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}>
+        <div className="flex-1 text-right">
+          <p className="text-amber-600 font-bold text-sm mb-3">{eyebrow}</p>
+          <h2 className="text-3xl md:text-4xl font-black text-slate-900 leading-tight mb-4">{title}</h2>
+          <p className="text-lg text-slate-500 leading-relaxed mb-6">{text}</p>
+          <ul className="space-y-3">
+            {points.map(p => (
+              <li key={p} className="flex items-start gap-2.5 text-slate-700">
+                <CheckCircle size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex-1 w-full">{children}</div>
+      </div>
+    </section>
+  )
+}
+
+/* ── Branch analytics mockup (sample data) ── */
+function BranchesMockup() {
+  const rows = [
+    { b: 'באר שבע', r: '3.9', n: 212, reply: 41 },
+    { b: 'חיפה',    r: '4.3', n: 380, reply: 78 },
+    { b: 'הרצליה',  r: '4.5', n: 524, reply: 92 },
+    { b: 'תל אביב', r: '4.7', n: 911, reply: 96 },
   ]
-
-  const cardH  = 78
-  const totalH = platforms.length * cardH - 8
-  const hubY   = totalH / 2
-
   return (
-    <div dir="ltr" className="w-full max-w-5xl mx-auto px-4 select-none">
-
-      {/* ── MOBILE layout (hidden on md+) ── */}
-      <div className="flex flex-col items-center gap-4 md:hidden">
-
-        {/* Platform logos row */}
-        <div className="flex items-center justify-center gap-2 flex-wrap">
-          {platforms.map(p => (
-            <div key={p.name} className="bg-white rounded-2xl shadow-sm border border-slate-100 px-3 py-2 flex items-center gap-2">
-              <p.Logo size={24} />
-              <span className="text-xs font-bold text-slate-700">{p.name}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Arrow down + hub */}
-        <div className="flex flex-col items-center gap-1">
-          <svg width="2" height="20"><line x1="1" y1="0" x2="1" y2="20" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="4 3"/></svg>
-          <div className="rounded-2xl flex items-center justify-center shadow-lg border-2 border-white"
-            style={{ width:56, height:56, background:'linear-gradient(135deg,#fbbf24 0%,#f59e0b 50%,#ea8f00 100%)', boxShadow:'0 6px 20px rgba(245,158,11,0.35)' }}>
-            <Star size={24} className="text-white fill-white" />
-          </div>
-          <svg width="2" height="20"><line x1="1" y1="0" x2="1" y2="16" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="4 3"/></svg>
-          <svg width="10" height="6"><polygon points="0,0 10,0 5,6" fill="#94a3b8"/></svg>
-        </div>
-
-        {/* Dashboard — full width on mobile */}
-        <div className="w-full rounded-2xl overflow-hidden shadow-xl border border-slate-200">
-          <DashboardMockup />
-        </div>
+    <div dir="rtl" className="bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200 p-5" aria-hidden="true">
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-sm font-black text-slate-900">סניפים</span>
+        <span className="text-[11px] text-slate-400">החלשים קודם</span>
       </div>
-
-      {/* ── DESKTOP layout (hidden on mobile) ── */}
-      <div className="hidden md:flex items-center justify-center gap-0">
-
-        {/* LEFT: platform cards */}
-        <div className="flex flex-col gap-2 flex-shrink-0 z-10">
-          {platforms.map(p => <PlatformCard key={p.name} {...p} />)}
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 text-[11px] text-slate-400 px-3 pb-2">
+        <span>סניף</span><span>דירוג</span><span className="w-24">אחוז מענה</span>
+      </div>
+      {rows.map((x, i) => (
+        <div key={x.b} className={`grid grid-cols-[1fr_auto_auto] gap-x-6 items-center px-3 py-3 rounded-xl ${i === 0 ? 'bg-rose-50' : ''}`}>
+          <span className="text-sm font-bold text-slate-800">{x.b}<span className="block text-[11px] font-normal text-slate-400">{x.n} ביקורות</span></span>
+          <span className="text-sm font-black text-slate-900">{x.r} <span className="text-amber-400">★</span></span>
+          <span className="w-24 flex items-center gap-2">
+            <span className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <span className={`block h-full rounded-full ${x.reply < 50 ? 'bg-rose-400' : 'bg-emerald-400'}`} style={{ width: `${x.reply}%` }} />
+            </span>
+            <span className="text-[11px] text-slate-500 w-7">{x.reply}%</span>
+          </span>
         </div>
+      ))}
+    </div>
+  )
+}
 
-        {/* CENTER: dotted lines → hub */}
-        <div className="relative flex-shrink-0 z-10" style={{ width: 200, height: totalH }}>
-          <svg width="200" height={totalH} viewBox={`0 0 200 ${totalH}`} className="absolute inset-0">
-            {platforms.map((p, i) => {
-              const cardY = i * cardH + cardH / 2 - 4
-              const midX = 38
-              return (
-                <polyline key={p.name}
-                  points={`0,${cardY} ${midX},${cardY} 64,${hubY}`}
-                  fill="none" stroke={p.dotColor}
-                  strokeWidth="1.5" strokeDasharray="5 4" strokeOpacity="0.9"
-                  strokeLinejoin="round" strokeLinecap="round"/>
-              )
-            })}
-            <line x1="136" y1={hubY} x2="188" y2={hubY} stroke="#0f172a" strokeWidth="1.5" strokeDasharray="4 3"/>
-            <polygon points={`182,${hubY-4} 200,${hubY} 182,${hubY+4}`} fill="#0f172a"/>
-          </svg>
-
-          <div className="absolute inset-0 flex items-center justify-center z-20">
-            <div className="rounded-3xl flex items-center justify-center shadow-2xl border-4 border-white"
-              style={{ width:72, height:72, background:'linear-gradient(135deg,#fbbf24 0%,#f59e0b 50%,#ea8f00 100%)', boxShadow:'0 8px 32px rgba(245,158,11,0.35)' }}>
-              <Star size={32} className="text-white fill-white" />
-            </div>
+/* ── Alert mockup: the email that arrives for a 1-3★ review ── */
+function AlertMockup() {
+  return (
+    <div className="relative mx-auto w-64 h-[420px] rounded-[2.75rem] bg-slate-900 p-3 shadow-2xl shadow-slate-900/20" aria-hidden="true">
+      <div className="h-full rounded-[2.25rem] bg-gradient-to-b from-slate-700 to-slate-800 pt-14 px-3" dir="rtl">
+        <p className="text-center text-white/80 text-4xl font-light mb-8" dir="ltr">09:41</p>
+        <div className="bg-white/90 backdrop-blur rounded-2xl p-3 shadow-lg">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-[18px] h-[18px] rounded-md bg-gradient-to-br from-amber-400 to-orange-500 text-white text-[10px] flex items-center justify-center">★</span>
+            <span className="text-[11px] font-bold text-slate-800">myReviewGate</span>
+            <span className="text-[10px] text-slate-400 mr-auto">עכשיו</span>
           </div>
-        </div>
-
-        {/* RIGHT: dashboard mockup */}
-        <div className="flex-1 min-w-0 z-10">
-          <DashboardMockup />
+          <p className="text-xs font-bold text-slate-900">ביקורת 2★ חדשה · סניף הרצליה</p>
+          <p className="text-[11px] text-slate-600 leading-snug">"חיכינו 40 דקות למנה, והיא הגיעה קרה…"</p>
         </div>
       </div>
     </div>
@@ -406,16 +250,7 @@ export default function HomePage() {
       {/* ── NAV ── */}
       <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur shadow-sm border-b border-slate-100' : 'bg-white/90 backdrop-blur'}`}>
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center gap-6">
-          {/* Logo — exact brand logo, always LTR: text then icon */}
-          <Link href="/" dir="ltr" className="flex items-center gap-2 flex-shrink-0">
-            <span className="font-black text-lg whitespace-nowrap" style={{color:'#0f172a'}}>
-              my<span style={{color:'#f59e0b'}}>ReviewGate</span>
-            </span>
-            <div className="w-9 h-9 rounded-2xl flex items-center justify-center shadow-sm flex-shrink-0"
-              style={{background:'linear-gradient(135deg,#fbbf24 0%,#f59e0b 50%,#ea8f00 100%)'}}>
-              <Star size={16} className="text-white fill-white" />
-            </div>
-          </Link>
+          <Link href="/" className="flex-shrink-0"><Logo size="md" /></Link>
 
           {/* Desktop nav — centered */}
           <nav className="hidden md:flex items-center gap-7 flex-1 justify-center">
@@ -439,8 +274,9 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Mobile burger */}
-          <button className="md:hidden mr-auto p-2 rounded-xl hover:bg-slate-100" onClick={() => setMobileMenu(m => !m)}>
+          {/* Mobile: sign-up stays visible, the rest is in the menu */}
+          <Link href="/register" className="md:hidden mr-auto text-sm font-bold bg-amber-500 text-white px-4 py-2 rounded-xl">הירשם</Link>
+          <button className="md:hidden p-2 rounded-xl hover:bg-slate-100" onClick={() => setMobileMenu(m => !m)}>
             <ChevronDown size={20} className={`text-slate-600 transition-transform ${mobileMenu ? 'rotate-180' : ''}`} />
           </button>
         </div>
@@ -460,20 +296,30 @@ export default function HomePage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="pt-40 pb-20 px-4 bg-gradient-to-b from-slate-50 to-white overflow-hidden">
-        <div className="text-center mb-16">
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-slate-900 leading-tight mb-6">
-            כל הביקורות שלך.<br />
-            <span className="text-amber-500">דשבורד אחד חכם.</span>
-          </h1>
-          <p className="text-lg text-slate-500 max-w-xl mx-auto leading-relaxed">
-            אסוף, נהל וענה לביקורות מכל הפלטפורמות הגדולות — במקום אחד.
-            <br className="hidden sm:block"/>
-            חסוך זמן. שפר את המוניטין. צמח את העסק.
-          </p>
+      <section className="pt-32 md:pt-40 pb-20 px-6 bg-gradient-to-b from-amber-50/60 via-white to-white overflow-hidden">
+        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-14 lg:gap-16">
+          <div className="flex-1 text-center lg:text-right">
+            <p className="text-amber-600 font-bold text-sm mb-4">ניהול מוניטין חכם לעסקים</p>
+            <h1 className="text-4xl md:text-5xl font-black text-slate-900 leading-tight mb-6">
+              <span className="lg:whitespace-nowrap">כל ביקורות Google שלך.</span><br />
+              <span className="text-amber-500">בדשבורד חכם אחד.</span>
+            </h1>
+            <p className="text-lg text-slate-500 max-w-xl mx-auto lg:mx-0 leading-relaxed mb-8">
+              לכל ביקורת חדשה כבר מחכה תגובה שה-AI ניסח בסגנון של העסק. מאשרים בקליק, והיא מתפרסמת ב-Google.
+            </p>
+            <div className="flex gap-3 justify-center lg:justify-start flex-wrap">
+              <Link href="/register" className="bg-amber-500 hover:bg-amber-400 text-white font-bold px-8 py-4 rounded-2xl transition shadow-lg shadow-amber-200">
+                הירשם
+              </Link>
+              <a href="#how" className="text-slate-700 font-bold px-8 py-4 rounded-2xl border border-slate-200 hover:border-amber-400 transition">
+                איך זה עובד
+              </a>
+            </div>
+          </div>
+          <div className="flex-1 w-full">
+            <HeroDemo />
+          </div>
         </div>
-
-        <HeroVisual />
       </section>
 
       {/* ── HOW IT WORKS ── */}
@@ -502,49 +348,54 @@ export default function HomePage() {
       </section>
 
       {/* ── FEATURES ── */}
-      <section className="py-24 px-6" id="features">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-16">
-            <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">יתרונות</p>
-            <h2 className="text-3xl md:text-4xl font-black text-slate-900">כל מה שצריך לניהול מוניטין</h2>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 text-right">
-            {[
-              { Icon: TrendingUp,    color:'bg-amber-50 text-amber-600',  t:'תגובה לביקורות', d:'ענו לביקורות Google ולפניות פרטיות ישירות מהדשבורד, עם הצעת תגובה בעזרת AI.' },
-              { Icon: BarChart2,     color:'bg-amber-50 text-amber-600',    t:'אנליטיקה בזמן אמת', d:'עקוב אחר סריקות, קליקים, דירוגים ומקורות ביקורות — הכל בדשבורד.' },
-              { Icon: MessageSquare, color:'bg-emerald-50 text-emerald-600',t:'פנייה ישירה לעסק', d:'לצד הביקורת ב-Google, לקוחות יכולים גם לפנות אליכם ישירות. כל לקוח רואה את אותן אפשרויות.' },
-              { Icon: Zap,           color:'bg-amber-50 text-amber-600',  t:'הגדרה מהירה', d:'קבל את תג ה-NFC או QR בדקות. אין צורך בידע טכני.' },
-              { Icon: Star,          color:'bg-rose-50 text-rose-600',      t:'ריבוי פלטפורמות', d:'גוגל היום. פייסבוק, אינסטגרם, וואטסאפ וטריפאדווייזור בקרוב — הכל ממקום אחד.' },
-              { Icon: Shield,        color:'bg-slate-50 text-slate-600',    t:'מאובטח ופרטי', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
-            ].map(f => (
-              <div key={f.t} className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
-                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${f.color}`}>
-                  <f.Icon size={20} />
-                </div>
-                <h3 className="font-black text-slate-900 mb-1.5">{f.t}</h3>
+      <div id="features">
+        <Showcase
+          eyebrow="תגובות"
+          title="תגובה מחכה לכל ביקורת, עוד לפני שנכנסתם"
+          text="ה-AI כותב בסגנון של העסק שלך. אתם רק מאשרים או עורכים."
+          points={['שום דבר לא מתפרסם בלי אישור', 'מתאים את הטון לביקורת טובה או גרועה', 'מתפרסם ישר ב-Google, בלי להיכנס אליו']}
+        >
+          <DashboardMockup />
+        </Showcase>
+
+        <div className="bg-slate-50">
+          <Showcase
+            flip
+            eyebrow="סניפים"
+            title="רואים מיד איזה סניף צריך עזרה"
+            text="דירוג, כמות ביקורות, אחוז מענה וזמן מענה לכל סניף. החלשים מופיעים ראשונים."
+            points={['כל הסניפים של חשבון Google אחד', 'מנהל סניף רואה רק את הסניף שלו', 'שעות פתיחה ושעות חג לכמה סניפים יחד']}
+          >
+            <BranchesMockup />
+          </Showcase>
+        </div>
+
+        <Showcase
+          eyebrow="התראות"
+          title="ביקורת שלילית? אתם יודעים מיד"
+          text="ביקורת של 1 עד 3 כוכבים מגיעה אליכם במייל ברגע שהיא נכנסת, כדי לענות מהר."
+          points={['לבעלים ולמנהל של אותו סניף', 'וואטסאפ בקרוב']}
+        >
+          <AlertMockup />
+        </Showcase>
+
+        <div className="max-w-6xl mx-auto px-6 pb-24 grid sm:grid-cols-2 gap-5 text-right">
+          {[
+            { Icon: QrCode, t:'QR לכל סניף', d:'קוד QR שמוביל ישר לביקורת ב-Google של הסניף. להורדה ולהדפסה.' },
+            { Icon: Shield, t:'מאובטח', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
+          ].map(f => (
+            <div key={f.t} className="flex gap-4 bg-white rounded-2xl p-6 border border-slate-100">
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-amber-50 text-amber-600 flex-shrink-0">
+                <f.Icon size={20} />
+              </div>
+              <div>
+                <h3 className="font-black text-slate-900 mb-1">{f.t}</h3>
                 <p className="text-slate-500 text-sm leading-relaxed">{f.d}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── STATS ── */}
-      <section className="py-20 px-6 bg-slate-800">
-        <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
-          {[
-            { n:'500+', l:'עסקים פעילים' },
-            { n:'50K+', l:'סריקות בחודש' },
-            { n:'4.9',  l:'דירוג ממוצע'  },
-            { n:'98%',  l:'שביעות רצון'  },
-          ].map(s => (
-            <div key={s.l}>
-              <p className="text-4xl font-black mb-1 text-amber-400">{s.n}</p>
-              <p className="text-slate-300 text-sm">{s.l}</p>
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
       {/* ── PRICING ── */}
       <section className="py-24 px-6 bg-slate-50" id="pricing">
