@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 // One Google review: unanswered ones show the AI draft ready to approve or edit.
 export default function ReviewCard({ review: r, onChange }) {
@@ -8,6 +8,11 @@ export default function ReviewCard({ review: r, onChange }) {
   const [drafting, setDrafting] = useState(false)
   const [saving, setSaving]     = useState(false)
   const [note, setNote]         = useState(null)
+
+  // Auto-generate draft on first render if none exists yet
+  useEffect(() => {
+    if (!r.owner_reply && !r.ai_draft) writeWithAI()
+  }, [r.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function writeWithAI() {
     setDrafting(true)

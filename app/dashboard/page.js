@@ -1151,6 +1151,7 @@ function DashboardPage() {
           )}
 
 
+
           {/* ── SUPPORT ── */}
           {activeTab === 'support' && (
             <div className="max-w-lg">
