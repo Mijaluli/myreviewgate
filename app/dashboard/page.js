@@ -33,22 +33,21 @@ function monthlyData(eventsArr, types, rangeDays = 30) {
 
 function thisMonth(arr) {
   const d = new Date(); d.setDate(1); d.setHours(0,0,0,0)
-  return arr.filter(f => new Date(f.created_at) >= d).length
+  return arr.filter(f => new Date(f.published_at || f.created_at) >= d).length
 }
 
 /* ── CSV export (opens natively in Excel) ─────────── */
 function reviewsToCSV(rows) {
-  const headers = ['תאריך', 'מקור', 'דירוג', 'שם/אימייל', 'טלפון', 'הערה', 'תגובת בעל העסק']
+  const headers = ['תאריך', 'סניף', 'דירוג', 'שם', 'ביקורת', 'תגובת בעל העסק']
   const cell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`
   const lines = [headers.map(cell).join(',')]
   rows.forEach(r => {
     lines.push([
-      new Date(r.published_at || r.created_at).toLocaleDateString('he-IL'),
-      r.source === 'google' ? 'Google' : 'פרטי',
+      new Date(r.published_at || r.synced_at).toLocaleDateString('he-IL'),
+      r.location_title || '',
       r.rating ?? '',
-      r.author_name || r.customer_email || r.customer_name || '',
-      r.customer_phone || '',
-      r.comment || r.feedback || '',
+      r.author_name || '',
+      r.comment || '',
       r.owner_reply || '',
     ].map(cell).join(','))
   })
@@ -68,10 +67,10 @@ function downloadReviewsCSV(rows, filename) {
 
 /* ── Scan Outcome Chart (SVG stacked bars) ──────────
    Each bar = scans that day. Segments show what happened after the
-   scan: routed to Google, sent private feedback, or no action taken.
+   scan: routed to Google or no action taken.
    This reframes the panel around the funnel instead of 3 crossing
    lines that were hard to read together. ── */
-const FUNNEL_COLORS = { google: '#4285F4', private: '#10b981', none: '#e2e8f0' }
+const FUNNEL_COLORS = { google: '#4285F4', none: '#e2e8f0' }
 
 function ReviewsOverviewChart({ data }) {
   const W = 500, H = 140, padL = 28, padR = 8, padT = 12, padB = 24
@@ -80,7 +79,7 @@ function ReviewsOverviewChart({ data }) {
   // Total is at least scans, but never lets a click outnumber its own scan count
   // hide the click — some stores' scan tracking undercounts, and the clicks are the
   // ground truth for "something happened that day".
-  const dayTotal = d => Math.max(d.view || 0, (d.click_google || 0) + (d.click_private || 0))
+  const dayTotal = d => Math.max(d.view || 0, d.click_google || 0)
   const maxVal = Math.max(...data.map(dayTotal), 1)
   const n = data.length
   const slot = chartW / n
@@ -108,19 +107,17 @@ function ReviewsOverviewChart({ data }) {
         )
       })}
 
-      {/* Stacked bars: google → private → no action, per day */}
+      {/* Stacked bars: google → no action, per day */}
       {data.map((d, i) => {
         const google  = d.click_google || 0
-        const priv    = d.click_private || 0
         const total   = dayTotal(d)
-        const none    = Math.max(total - google - priv, 0)
+        const none    = Math.max(total - google, 0)
         const x = padL + i * slot + (slot - barW) / 2
         const scale = v => (v / maxVal) * chartH
 
         let yCursor = padT + chartH
         const segments = [
           { key:'google',  value: google, color: FUNNEL_COLORS.google },
-          { key:'private', value: priv,   color: FUNNEL_COLORS.private },
           { key:'none',    value: none,   color: FUNNEL_COLORS.none },
         ].map(seg => {
           const h = scale(seg.value)
@@ -130,7 +127,7 @@ function ReviewsOverviewChart({ data }) {
 
         return (
           <g key={i}>
-            <title>{`${d.label} — ${total} סריקות · ${google} לגוגל · ${priv} פידבק פרטי`}</title>
+            <title>{`${d.label} — ${total} סריקות · ${google} לגוגל`}</title>
             {segments.map(seg => seg.h > 0 && (
               <rect key={seg.key} x={x} y={seg.y} width={barW} height={seg.h}
                 fill={seg.color} rx="1"/>
@@ -154,36 +151,6 @@ function ReviewsOverviewChart({ data }) {
       {/* Baseline */}
       <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH}
         stroke="#e2e8f0" strokeWidth="1"/>
-    </svg>
-  )
-}
-
-/* ── Donut Chart (SVG) ──────────────────────────── */
-function DonutChart({ segments }) {
-  const total = segments.reduce((s, g) => s + g.value, 0) || 1
-  const R = 40, cx = 50, cy = 50, stroke = 16
-  const circ = 2 * Math.PI * R
-  let offset = 0
-  return (
-    <svg viewBox="0 0 100 100" className="w-28 h-28 mx-auto">
-      {total === 0
-        ? <circle cx={cx} cy={cy} r={R} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
-        : segments.map((seg, i) => {
-            const pct = seg.value / total
-            const dash = pct * circ
-            const el = (
-              <circle key={i} cx={cx} cy={cy} r={R} fill="none"
-                stroke={seg.color} strokeWidth={stroke}
-                strokeDasharray={`${dash} ${circ - dash}`}
-                strokeDashoffset={-(offset * circ)}
-                transform="rotate(-90 50 50)"
-                strokeLinecap="butt"
-              />
-            )
-            offset += pct
-            return el
-          })
-      }
     </svg>
   )
 }
@@ -249,7 +216,6 @@ function DashboardPage() {
 
   const [user,             setUser]             = useState(null)
   const [store,            setStore]            = useState(null)
-  const [feedback,         setFeedback]         = useState([])
   const [events,           setEvents]           = useState([])
   const [chartRangeDays,   setChartRangeDays]   = useState(30)
   const [googleReviews,    setGoogleReviews]    = useState([])
@@ -362,11 +328,7 @@ function DashboardPage() {
         setSelectedLocation(loc)
         setLocations([loc])
 
-        const [{ data: fbData }, { data: evData }] = await Promise.all([
-          supabase.from('feedback').select('*').eq('location_id', loc.id).order('created_at', { ascending: false }),
-          supabase.from('analytics_events').select('*').eq('location_id', loc.id).order('created_at', { ascending: false }),
-        ])
-        setFeedback(fbData ?? [])
+        const { data: evData } = await supabase.from('analytics_events').select('*').eq('location_id', loc.id).order('created_at', { ascending: false })
         setEvents(evData ?? [])
         const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
         setGoogleConnected(gr.connected ?? false)
@@ -378,11 +340,7 @@ function DashboardPage() {
     const { data: storeData } = await supabase.from('stores').select('*').eq('user_id', user.id).single()
     setStore(storeData ?? null)
     if (storeData?.status === 'approved') {
-      const [{ data: fbData }, { data: evData }] = await Promise.all([
-        supabase.from('feedback').select('*').eq('store_id', storeData.id).order('created_at', { ascending: false }),
-        supabase.from('analytics_events').select('*').eq('store_id', storeData.id).order('created_at', { ascending: false }),
-      ])
-      setFeedback(fbData ?? [])
+      const { data: evData } = await supabase.from('analytics_events').select('*').eq('store_id', storeData.id).order('created_at', { ascending: false })
       setEvents(evData ?? [])
 
       fetch('/api/google/reviews', { cache: 'no-store' })
@@ -509,7 +467,7 @@ function DashboardPage() {
       const res = await fetch('/api/reviews/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: r.source, id: r.id }),
+        body: JSON.stringify({ id: r.id }),
       })
       const d = await res.json()
       // The box may have moved to another review while the AI was writing.
@@ -524,8 +482,7 @@ function DashboardPage() {
     if (!replyDraft.trim() || replySaving) return
     setReplySaving(true)
     try {
-      const url = r.source === 'google' ? `/api/google/reviews/${r.id}/reply` : `/api/feedback/${r.id}/reply`
-      const res = await fetch(url, {
+      const res = await fetch(`/api/google/reviews/${r.id}/reply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reply: replyDraft.trim() }),
@@ -534,8 +491,7 @@ function DashboardPage() {
         const patch = f => f.id === r.id
           ? { ...f, owner_reply: replyDraft.trim(), owner_reply_at: new Date().toISOString() }
           : f
-        if (r.source === 'google') setGoogleReviews(prev => prev.map(patch))
-        else setFeedback(prev => prev.map(patch))
+        setGoogleReviews(prev => prev.map(patch))
         setReplyOpenId(null)
         setReplyDraft('')
       } else {
@@ -578,9 +534,6 @@ function DashboardPage() {
 
   /* ── filter by selected location (for chains) ── */
   const isChain = store?.type === 'chain'
-  const displayFeedback = (isChain && selectedLocation
-    ? feedback.filter(f => f.location_id === selectedLocation.id)
-    : feedback).filter(inRange)
   const displayEvents = (isChain && selectedLocation
     ? events.filter(e => e.location_id === selectedLocation.id)
     : events).filter(inRange)
@@ -603,30 +556,24 @@ function DashboardPage() {
     : (googleRating ? Number(googleRating) : null)
 
   /* ── computed data ── */
-  const avgRating      = displayFeedback.length ? (displayFeedback.reduce((s,f) => s + (f.rating||0), 0) / displayFeedback.length).toFixed(1) : '—'
-  const avgRatingNum   = displayFeedback.length ? displayFeedback.reduce((s,f) => s + (f.rating||0), 0) / displayFeedback.length : 0
   const totalScans     = ev(displayEvents, 'view')
   const googleClicks   = ev(displayEvents, 'click_google')
-  const privateClicks  = ev(displayEvents, 'click_private')
   const customClicks   = ev(displayEvents, 'click_custom')
-  const newThisMonth   = thisMonth(displayFeedback)
-  const responseRate   = totalScans > 0 ? Math.round(((googleClicks + privateClicks + customClicks) / totalScans) * 100) : 0
+  const newThisMonth   = thisMonth(displayGoogleReviews)
+  const responseRate   = totalScans > 0 ? Math.round(((googleClicks + customClicks) / totalScans) * 100) : 0
 
-  const chartData = monthlyData(displayEvents, ['view','click_google','click_private'], chartRangeDays === 'all' ? 180 : chartRangeDays)
+  const chartData = monthlyData(displayEvents, ['view','click_google'], chartRangeDays === 'all' ? 180 : chartRangeDays)
   const chartLegend = [
     { key:'google',  color: FUNNEL_COLORS.google,  label:'הופנו לגוגל' },
-    { key:'private', color: FUNNEL_COLORS.private, label:'פידבק פרטי' },
     { key:'none',    color: FUNNEL_COLORS.none,    label:'ללא פעולה' },
   ]
   const chartTotals = chartData.reduce((acc, d) => ({
     scans:   acc.scans   + (d.view || 0),
     google:  acc.google  + (d.click_google || 0),
-    private: acc.private + (d.click_private || 0),
-  }), { scans:0, google:0, private:0 })
+  }), { scans:0, google:0 })
 
   const donutData = [
     { label:'Google',   value: googleClicks,  color: FUNNEL_COLORS.google },
-    { label:'פרטי',     value: privateClicks, color: FUNNEL_COLORS.private },
     { label:'קישורים',  value: customClicks,  color:'#6366f1' },
     { label:'WhatsApp', value: ev(displayEvents,'click_whatsapp'), color:'#25D366' },
   ].filter(s => s.value > 0)
@@ -893,25 +840,13 @@ function DashboardPage() {
               {/* Stats — 4 cards */}
               {(() => {
                 const totalGoogleReviews = displayGoogleTotal
-                const totalPrivate = displayFeedback.length
-                const combinedTotal = totalGoogleReviews + totalPrivate
-                const googleAvg = displayGoogleRating || 0
-                const privateAvg = avgRatingNum
-                const combinedAvg = (googleAvg && privateAvg)
-                  ? ((googleAvg * totalGoogleReviews + privateAvg * totalPrivate) / (combinedTotal || 1)).toFixed(1)
-                  : (googleAvg || privateAvg || 0).toFixed(1)
+                const googleAvg = displayGoogleRating ? displayGoogleRating.toFixed(1) : '—'
                 return (
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     {[
-                      { label:'סה"כ ביקורות', value: combinedTotal.toLocaleString(), sub: (
-                        <span className="inline-flex items-center gap-1.5">
-                          <bdi>Google {totalGoogleReviews}</bdi>
-                          <span>·</span>
-                          <bdi>פרטיות {totalPrivate}</bdi>
-                        </span>
-                      ) },
-                      { label:'דירוג ממוצע', value: combinedAvg, stars: parseFloat(combinedAvg), sub: 'ממוצע כולל' },
-                      { label:'חדשות החודש', value: newThisMonth.toString(), sub: 'ביקורות פרטיות' },
+                      { label:'סה"כ ביקורות', value: totalGoogleReviews.toLocaleString(), sub: 'ב-Google' },
+                      { label:'דירוג ממוצע', value: googleAvg, stars: parseFloat(googleAvg) || 0, sub: 'דירוג Google' },
+                      { label:'חדשות החודש', value: newThisMonth.toString(), sub: 'ביקורות Google' },
                       (() => {
                         if (googleReviews.length === 0) return { label:'ביקורות גוגל ליום', value:'—', sub:'אין ביקורות עדיין' }
                         const dates = googleReviews.map(r => new Date(r.published_at || r.synced_at)).filter(d => !isNaN(d))
@@ -954,14 +889,13 @@ function DashboardPage() {
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <h3 className="font-black text-slate-800 text-sm">פעילות סריקות</h3>
                 </div>
-                {(chartTotals.scans === 0 && chartTotals.google === 0 && chartTotals.private === 0) ? (
+                {(chartTotals.scans === 0 && chartTotals.google === 0) ? (
                   <div className="flex items-center justify-center h-32 text-slate-300 text-sm">אין נתונים עדיין</div>
                 ) : (
                   <>
                     <p className="text-[11px] text-slate-400 mb-2">
                       <span className="font-bold text-slate-700">{chartTotals.scans}</span> סריקות ·{' '}
-                      <span className="font-bold text-slate-700">{chartTotals.google}</span> הופנו לגוגל ·{' '}
-                      <span className="font-bold text-slate-700">{chartTotals.private}</span> פידבק פרטי
+                      <span className="font-bold text-slate-700">{chartTotals.google}</span> הופנו לגוגל
                     </p>
                     <ReviewsOverviewChart data={chartData}/>
                     <div className="flex items-center gap-4 mt-3">
@@ -976,41 +910,8 @@ function DashboardPage() {
                 )}
               </div>
 
-              {/* Breakdown donuts */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                {/* Reviews by Platform */}
-                <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                  <h3 className="font-black text-slate-800 text-sm mb-3">ביקורות לפי פלטפורמה</h3>
-                  <p className="text-[11px] text-slate-400 -mt-2 mb-3">כמה ביקורות התקבלו בכל ערוץ</p>
-                  {(() => {
-                    const platformData = [
-                      { label: 'Google', value: displayGoogleTotal, color: FUNNEL_COLORS.google },
-                      { label: 'פרטיות', value: displayFeedback.length, color: FUNNEL_COLORS.private },
-                    ].filter(s => s.value > 0)
-                    return platformData.length > 0 ? (
-                      <>
-                        <DonutChart segments={platformData}/>
-                        <div className="flex flex-col gap-1.5 mt-3">
-                          {platformData.map(s => {
-                            const total = platformData.reduce((a,b) => a+b.value, 0) || 1
-                            return (
-                              <div key={s.label} className="flex items-center justify-between">
-                                <div className="flex items-center gap-1.5">
-                                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{background:s.color}}/>
-                                  <span className="text-[10px] text-slate-500">{s.label}</span>
-                                </div>
-                                <span className="text-[10px] font-bold text-slate-600">{s.value.toLocaleString()} ({Math.round(s.value/total*100)}%)</span>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex items-center justify-center h-32 text-slate-300 text-sm">אין נתונים עדיין</div>
-                    )
-                  })()}
-                </div>
-
+              {/* Click breakdown */}
+              <div className="grid gap-4">
                 {/* Click breakdown */}
                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                   <h3 className="font-black text-slate-800 text-sm mb-3">פילוח לחיצות</h3>
@@ -1043,13 +944,7 @@ function DashboardPage() {
                 const baseGoogleReviews = isChain && selectedLocation
                   ? googleReviews.filter(r => r.location_id === selectedLocation.id)
                   : googleReviews
-                const baseFeedback = isChain && selectedLocation
-                  ? feedback.filter(f => f.location_id === selectedLocation.id)
-                  : feedback
-                const allLatest = [
-                  ...baseGoogleReviews.map(r => ({ ...r, source: 'google' })),
-                  ...baseFeedback.map(f => ({ ...f, source: 'private' })),
-                ].sort((a,b) => new Date(b.published_at||b.created_at) - new Date(a.published_at||a.created_at)).slice(0,8)
+                const allLatest = [...baseGoogleReviews].sort((a,b) => new Date(b.published_at||b.synced_at) - new Date(a.published_at||a.synced_at)).slice(0,8)
                 return (
                   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
@@ -1065,19 +960,19 @@ function DashboardPage() {
                       <div className="divide-y divide-slate-50">
                         {allLatest.map(r => (
                           <div key={r.id} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-black text-sm overflow-hidden ${r.source==='google' ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-black text-sm overflow-hidden bg-blue-100 text-blue-600`}>
                               {r.author_photo
                                 ? <img src={r.author_photo} alt="" className="w-full h-full object-cover"/>
-                                : (r.author_name||r.customer_name||'א').charAt(0).toUpperCase()}
+                                : (r.author_name||'א').charAt(0).toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-sm font-semibold text-slate-800">{r.author_name||r.customer_name||'אנונימי'}</p>
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${r.source==='google' ? 'bg-blue-50 text-blue-500' : 'bg-emerald-50 text-emerald-600'}`}>
-                                  {r.source==='google' ? 'Google' : 'פרטי'}
+                                <p className="text-sm font-semibold text-slate-800">{r.author_name||'אנונימי'}</p>
+                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-500`}>
+                                  Google
                                 </span>
                               </div>
-                              <p className="text-xs text-slate-400 truncate">{r.comment||r.feedback||''}</p>
+                              <p className="text-xs text-slate-400 truncate">{r.comment||''}</p>
                             </div>
                             <div className="flex items-center gap-0.5 flex-shrink-0">
                               {Array.from({length:5}).map((_,i) => (
@@ -1095,11 +990,10 @@ function DashboardPage() {
                 )
               })()}
 
-              {/* Rating distribution — filtered by date range, includes Google + private */}
+              {/* Rating distribution — Google reviews in the date range */}
               {(() => {
                 const allRated = [
                   ...displayGoogleReviews.filter(r => r.rating).map(r => ({ rating: r.rating })),
-                  ...displayFeedback.filter(f => f.rating).map(f => ({ rating: f.rating })),
                 ]
                 const total = allRated.length
                 return (
@@ -1277,10 +1171,6 @@ function DashboardPage() {
                           <p className="text-[9px] text-slate-400 font-medium">סריקות</p>
                         </div>
                         <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                          <p className="text-base font-black text-slate-900">{(loc.private_review_count ?? 0).toLocaleString()}</p>
-                          <p className="text-[9px] text-slate-400 font-medium">פרטיות</p>
-                        </div>
-                        <div className="bg-slate-50 rounded-xl p-2.5 text-center">
                           <p className="text-base font-black text-slate-900">{(loc.google_review_count_local ?? 0).toLocaleString()}</p>
                           <p className="text-[9px] text-slate-400 font-medium">Google</p>
                         </div>
@@ -1320,31 +1210,21 @@ function DashboardPage() {
           {/* ── ALL REVIEWS ── */}
           {activeTab === 'all_reviews' && (() => {
             const baseGR = isChain && selectedLocation ? googleReviews.filter(r => r.location_id === selectedLocation.id) : googleReviews
-            const baseFB = isChain && selectedLocation ? feedback.filter(f => f.location_id === selectedLocation.id) : feedback
-            const allReviews = [
-              ...baseGR.map(r => ({ ...r, source: 'google' })),
-              ...baseFB.map(f => ({ ...f, source: 'private' })),
-            ].filter(r => !onlyUnanswered || !r.owner_reply)
-              .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
+            const allReviews = baseGR.filter(r => !onlyUnanswered || !r.owner_reply)
+              .sort((a, b) => new Date(b.published_at || b.synced_at) - new Date(a.published_at || a.synced_at))
 
             return (
               <div className="flex flex-col gap-4 max-w-5xl">
                 {/* Stats row */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
                     <p className="text-[11px] text-slate-400 mb-1">סה"כ ביקורות Google</p>
                     <p className="text-2xl font-black text-slate-900">{displayGoogleTotal.toLocaleString()}</p>
                     {displayGoogleRating && <p className="text-xs text-amber-500 font-bold mt-0.5">{displayGoogleRating.toFixed(1)} ★</p>}
                   </div>
                   <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                    <p className="text-[11px] text-slate-400 mb-1">ביקורות פרטיות</p>
-                    <p className="text-2xl font-black text-slate-900">{displayFeedback.length}</p>
-                    {displayFeedback.length > 0 && <p className="text-xs text-amber-500 font-bold mt-0.5">{avgRating} ★</p>}
-                  </div>
-                  <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
                     <p className="text-[11px] text-slate-400 mb-1">מוצגות כאן</p>
                     <p className="text-2xl font-black text-slate-900">{allReviews.length}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{displayGoogleReviews.length} Google + {displayFeedback.length} פרטיות</p>
                   </div>
                 </div>
 
@@ -1372,16 +1252,16 @@ function DashboardPage() {
                     <div className="divide-y divide-slate-50">
                       {allReviews.map(r => (
                         <div key={r.id} className="flex items-start gap-4 px-5 py-4 hover:bg-slate-50 transition">
-                          <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 font-black text-sm overflow-hidden ${r.source === 'google' ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                          <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 font-black text-sm overflow-hidden bg-blue-100 text-blue-600`}>
                             {r.author_photo
                               ? <img src={r.author_photo} alt="" className="w-full h-full object-cover" />
-                              : (r.author_name || r.customer_name || 'א').charAt(0).toUpperCase()}
+                              : (r.author_name || 'א').charAt(0).toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-slate-800 text-sm">{r.author_name || r.customer_name || 'אנונימי'}</p>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${r.source === 'google' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                                {r.source === 'google' ? 'Google' : 'פרטי'}
+                              <p className="font-semibold text-slate-800 text-sm">{r.author_name || 'אנונימי'}</p>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600`}>
+                                Google
                               </span>
                               <div className="flex items-center gap-0.5">
                                 {Array.from({length:5}).map((_,i) => (
@@ -1392,13 +1272,8 @@ function DashboardPage() {
                                 {new Date(r.published_at || r.created_at).toLocaleDateString('he-IL')}
                               </span>
                             </div>
-                            {(r.comment || r.feedback) && (
-                              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{r.comment || r.feedback}</p>
-                            )}
-                            {(r.customer_email || r.customer_phone) && (
-                              <p className="text-[11px] text-slate-400 mt-1" dir="ltr">
-                                {[r.customer_email, r.customer_phone].filter(Boolean).join(' · ')}
-                              </p>
+                            {r.comment && (
+                              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{r.comment}</p>
                             )}
 
                             {r.owner_reply ? (
@@ -1414,7 +1289,7 @@ function DashboardPage() {
                                   <div className="flex gap-2">
                                     <button onClick={() => handleSendReply(r)} disabled={replySaving || !replyDraft.trim()}
                                       className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-400 disabled:opacity-50 transition">
-                                      {replySaving ? 'רגע...' : r.source === 'google' ? 'אשר ופרסם ב-Google' : 'שלח תגובה'}
+                                      {replySaving ? 'רגע...' : 'אשר ופרסם ב-Google'}
                                     </button>
                                     <button onClick={() => handleSuggestReply(r)} disabled={replySaving}
                                       className="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 hover:bg-amber-50 disabled:opacity-50 transition">
@@ -1438,7 +1313,7 @@ function DashboardPage() {
                               ) : (
                                 <button onClick={() => { setReplyOpenId(r.id); setReplyDraft('') }}
                                   className="text-[11px] text-amber-600 font-bold hover:underline mt-1.5">
-                                  {r.source === 'google' ? 'הגב ב-Google' : 'הגב ללקוח'}
+                                  הגב ב-Google
                                 </button>
                               )}
                           </div>

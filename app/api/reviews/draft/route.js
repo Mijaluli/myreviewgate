@@ -23,20 +23,19 @@ Rules:
 - If a reply profile is given: sign with its signature, use its contact line when inviting contact, match its tone, mention only what it allows and nothing it forbids. Past replies show style only; never copy facts from them.
 - Output only the reply text. No quotes, no explanation.`
 
-// POST /api/reviews/draft { source: 'google' | 'private', id } → { draft }
+// POST /api/reviews/draft { id } → { draft }
 export async function POST(request) {
   const supabase = createRouteHandlerClient({ cookies })
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { source, id } = await request.json()
-  const table = source === 'google' ? 'google_reviews' : source === 'private' ? 'feedback' : null
-  if (!table || !id) return NextResponse.json({ error: 'bad request' }, { status: 400 })
+  const { id } = await request.json()
+  if (!id) return NextResponse.json({ error: 'bad request' }, { status: 400 })
 
   const access = await storeAccess(supabase, user.id)
   if (!access) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
 
-  const { data: review } = await svc().from(table).select('*').eq('id', id).single()
+  const { data: review } = await svc().from('google_reviews').select('*').eq('id', id).single()
   if (!canAct(access, review)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const since = new Date(Date.now() - 86_400_000).toISOString()

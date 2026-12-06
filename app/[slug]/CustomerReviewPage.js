@@ -1,11 +1,9 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { Store, CheckCircle, Star, MessageSquare, ExternalLink } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { Store, Star, ExternalLink } from 'lucide-react'
 import Image from 'next/image'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
-import FeedbackForm from '@/components/FeedbackForm'
-import CustomerAuthForm from './CustomerAuthForm'
 import { getLang } from '@/lib/i18n'
 import Logo from '@/components/Logo'
 import SiteFooter from '@/components/SiteFooter'
@@ -70,8 +68,6 @@ export default function CustomerReviewPage({ store }) {
   const supabase = createClientComponentClient()
   const tracked = useRef(false)
 
-  const [screen, setScreen] = useState('choice')
-
   const t = getLang('he')
   const customLinks = Array.isArray(store.custom_links) ? store.custom_links.filter(l => l.url && l.label) : []
 
@@ -90,28 +86,6 @@ export default function CustomerReviewPage({ store }) {
   async function handleCustomLink(link) {
     await supabase.from('analytics_events').insert({ store_id: store.id, event_type: 'click_custom', link_label: link.label })
     window.open(link.url, '_blank', 'noopener')
-  }
-
-  async function handlePrivate() {
-    await supabase.from('analytics_events').insert({ store_id: store.id, event_type: 'click_private' })
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) { setScreen('auth'); return }
-
-    const { data: existing } = await supabase
-      .from('feedback').select('id')
-      .eq('store_id', store.id).eq('customer_id', session.user.id)
-      .maybeSingle()
-    setScreen(existing ? 'already_rated' : 'form')
-  }
-
-  async function handleAuthenticated() {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return
-    const { data: existing } = await supabase
-      .from('feedback').select('id')
-      .eq('store_id', store.id).eq('customer_id', session.user.id)
-      .maybeSingle()
-    setScreen(existing ? 'already_rated' : 'form')
   }
 
   return (
@@ -144,9 +118,7 @@ export default function CustomerReviewPage({ store }) {
       <div className="flex-1 flex items-center justify-center px-5 pb-8 pt-6">
         <div className="w-full max-w-sm flex flex-col items-center gap-7">
 
-          {/* ── CHOICE ── */}
-          {screen === 'choice' && (
-            <div className="w-full flex flex-col items-center gap-5 animate-fadeIn">
+          <div className="w-full flex flex-col items-center gap-5 animate-fadeIn">
               <div className="text-center flex flex-col items-center gap-3">
                 <h2 className="text-xl font-black text-slate-900">{t.rateUs}</h2>
                 <div className="flex gap-1" aria-hidden="true">
@@ -174,22 +146,6 @@ export default function CustomerReviewPage({ store }) {
                   <span className="text-slate-300 text-base" aria-hidden="true">←</span>
                 </button>
 
-                {/* Private feedback */}
-                <button onClick={handlePrivate} role="listitem"
-                  aria-label={t.privateFeedback}
-                  className="w-full flex items-center gap-4 bg-white border-2 border-slate-200
-                    rounded-2xl px-5 py-4 shadow-sm
-                    hover:border-slate-400 hover:shadow-md active:scale-[0.98] transition-all duration-150">
-                  <div className="flex-shrink-0 w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center" aria-hidden="true">
-                    <MessageSquare size={32} className="text-slate-500" />
-                  </div>
-                  <div className="flex-1 text-right">
-                    <p className="font-bold text-slate-900 text-[15px]">{t.privateFeedback}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{t.privateFeedbackSub}</p>
-                  </div>
-                  <span className="text-slate-300 text-base" aria-hidden="true">←</span>
-                </button>
-
                 {/* Custom links */}
                 {customLinks.map((link, i) => (
                   <button key={i} onClick={() => handleCustomLink(link)}
@@ -209,62 +165,6 @@ export default function CustomerReviewPage({ store }) {
 
               <p className="text-xs text-slate-400 text-center">תודה שלקחת רגע לשתף אותנו 🙏</p>
             </div>
-          )}
-
-          {/* ── AUTH ── */}
-          {screen === 'auth' && (
-            <div className="w-full animate-fadeIn">
-              <CustomerAuthForm t={t} onAuthenticated={handleAuthenticated} />
-            </div>
-          )}
-
-          {/* ── FORM ── */}
-          {screen === 'form' && (
-            <div className="w-full flex flex-col gap-5 animate-fadeIn">
-              <div className="text-center">
-                <h2 className="text-xl font-black text-slate-900">{t.privateFeedbackTitle}</h2>
-                <p className="text-slate-500 text-sm mt-1.5 leading-relaxed">{t.privateFeedbackDesc}</p>
-              </div>
-              <div className="card p-5">
-                <FeedbackForm storeId={store.id} onSubmitted={() => setScreen('thanks')} t={t} />
-              </div>
-              <button onClick={() => setScreen('choice')} className="text-sm text-slate-400 hover:text-slate-600 text-center">
-                {t.goBack}
-              </button>
-            </div>
-          )}
-
-          {/* ── ALREADY RATED ── */}
-          {screen === 'already_rated' && (
-            <div className="flex flex-col items-center gap-4 text-center animate-fadeIn">
-              <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center">
-                <span className="text-3xl">⭐</span>
-              </div>
-              <h2 className="text-xl font-black text-slate-900">{t.alreadyRated}</h2>
-              <p className="text-slate-500 text-sm max-w-xs">{t.alreadyRatedMsg}</p>
-              <button onClick={handleGoogle}
-                className="flex items-center gap-2 text-sm text-amber-600 font-bold hover:underline mt-1">
-                <Star size={14} className="fill-amber-400 text-amber-400" aria-hidden="true" />
-                {t.rateGoogleToo}
-              </button>
-            </div>
-          )}
-
-          {/* ── THANKS ── */}
-          {screen === 'thanks' && (
-            <div className="flex flex-col items-center gap-4 text-center animate-fadeIn">
-              <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center">
-                <CheckCircle size={44} className="text-emerald-500" strokeWidth={1.5} />
-              </div>
-              <h2 className="text-2xl font-black text-slate-900">{t.thankYou}</h2>
-              <p className="text-slate-500 text-sm leading-relaxed max-w-xs">{t.thankYouMsg}</p>
-              <button onClick={handleGoogle}
-                className="mt-2 flex items-center gap-2 text-sm text-amber-600 font-bold hover:underline">
-                <Star size={14} className="fill-amber-400 text-amber-400" aria-hidden="true" />
-                {t.rateGoogleToo}
-              </button>
-            </div>
-          )}
 
         </div>
       </div>
