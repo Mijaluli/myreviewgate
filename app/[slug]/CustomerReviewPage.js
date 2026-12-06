@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Store, Star, ExternalLink } from 'lucide-react'
+import { Star, ExternalLink } from 'lucide-react'
 import Image from 'next/image'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { getLang } from '@/lib/i18n'
@@ -69,6 +69,10 @@ export default function CustomerReviewPage({ store }) {
   const tracked = useRef(false)
 
   const t = getLang('he')
+  // A branch page shows the business name with the branch under it, unless the branch name already has it.
+  const showStore = store.store_name && !store.name.includes(store.store_name)
+  const title = showStore ? store.store_name : store.name
+  const branch = showStore ? `סניף ${store.name}` : null
   const customLinks = Array.isArray(store.custom_links) ? store.custom_links.filter(l => l.url && l.label) : []
 
   // Track page view once
@@ -92,28 +96,34 @@ export default function CustomerReviewPage({ store }) {
     <main id="main-content" dir="rtl" lang="he" className="min-h-screen bg-[#f7f6f3] flex flex-col">
 
       {/* ── Banner ── */}
-      <div className="relative w-full h-52 overflow-hidden flex-shrink-0">
-        {store.logo_url ? (
-          <>
-            <Image src={store.logo_url} alt={store.name} fill className="object-cover" priority />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-          </>
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
-            <Store size={56} className="text-white/30" />
+      {store.logo_url ? (
+        <div className="relative w-full h-52 overflow-hidden flex-shrink-0">
+          <Image src={store.logo_url} alt={store.name} fill className="object-cover" priority />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+          {/* Logo overlay */}
+          <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-5 pt-4">
+            <Logo size="sm" theme="dark" />
           </div>
-        )}
-        {/* Logo overlay */}
-        <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-5 pt-4">
-          <Logo size="sm" theme="dark" />
+          {/* Store name at bottom of banner */}
+          <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
+            <h1 className="text-2xl font-black text-white" style={{ textShadow: '0 1px 6px rgba(0,0,0,0.4)' }}>
+              {store.name}
+            </h1>
+          </div>
         </div>
-        {/* Store name at bottom of banner */}
-        <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
-          <h1 className="text-2xl font-black text-white" style={{ textShadow: '0 1px 6px rgba(0,0,0,0.4)' }}>
-            {store.name}
-          </h1>
+      ) : (
+        // No picture: the business's initial on a calm header, branch under the name.
+        <div className="relative w-full flex-shrink-0 bg-white border-b border-slate-100 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_#fef3c7_0%,_transparent_70%)]" aria-hidden="true" />
+          <div className="relative flex flex-col items-center text-center px-5 pt-12 pb-9">
+            <div className="w-20 h-20 rounded-3xl bg-slate-900 flex items-center justify-center shadow-lg shadow-slate-900/20 mb-4" aria-hidden="true">
+              <span className="text-3xl font-black text-white">{title[0]}</span>
+            </div>
+            <h1 className="text-2xl font-black text-slate-900">{title}</h1>
+            {branch && <p className="text-sm text-slate-500 mt-1">{branch}</p>}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex-1 flex items-center justify-center px-5 pb-8 pt-6">
         <div className="w-full max-w-sm flex flex-col items-center gap-7">
