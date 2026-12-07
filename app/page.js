@@ -379,6 +379,21 @@ export default function HomePage() {
           <AlertMockup />
         </Showcase>
 
+        <div className="bg-slate-50">
+          <Showcase
+            flip
+            eyebrow="ליד הקופה"
+            title="הצמדה אחת, והלקוח כבר כותב בגוגל"
+            text="הלקוח מצמיד את הטלפון לסטנד או סורק את ה-QR, ונפתח לו דף שמוביל לביקורת של הסניף ב-Google. הביקורת מגיעה אליכם עם תגובה מוכנה."
+            points={['עובד עם תג NFC ועם קוד QR', 'כל לקוח מגיע לכפתור הביקורת, בלי סינון', 'תגובת AI מחכה לאישור שלכם']}
+          >
+            {/* Silent loop made in Remotion; reduced motion gets the still. */}
+            <video src="/stand-loop.mp4" poster="/stand-loop.jpg" autoPlay muted loop playsInline aria-hidden="true"
+              className="w-full max-w-md mx-auto rounded-3xl shadow-2xl shadow-slate-900/10 motion-reduce:hidden" />
+            <img src="/stand-loop.jpg" alt="" className="hidden motion-reduce:block w-full max-w-md mx-auto rounded-3xl shadow-2xl shadow-slate-900/10" />
+          </Showcase>
+        </div>
+
         <div className="max-w-6xl mx-auto px-6 pb-24 grid sm:grid-cols-2 gap-5 text-right">
           {[
             { Icon: QrCode, t:'QR לכל סניף', d:'קוד QR שמוביל ישר לביקורת ב-Google של הסניף. להורדה ולהדפסה.' },
