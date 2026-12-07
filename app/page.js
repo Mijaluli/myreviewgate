@@ -46,7 +46,7 @@ function DashboardMockup() {
           <p className="text-xs text-slate-600 leading-relaxed mb-3">חיכינו 40 דקות למנה, והיא הגיעה קרה. חבל, כי בדרך כלל אנחנו נהנים פה.</p>
           <div className="bg-amber-50/60 border border-amber-100 rounded-lg p-2.5">
             <p className="text-[10px] font-bold text-amber-700 mb-1 flex items-center gap-1"><Sparkles size={11} /> תגובה מוכנה</p>
-            <p className="text-xs text-slate-700 leading-relaxed">דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו. נשמח לפצות בביקור הבא.</p>
+            <p className="text-xs text-slate-700 leading-relaxed">דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו. נשמח שתחזרי אלינו.</p>
           </div>
           <div className="flex gap-2 mt-2.5">
             <span className="text-[11px] font-bold bg-amber-500 text-white rounded-lg px-3 py-1.5">אשר ופרסם ב-Google</span>
@@ -67,7 +67,7 @@ function DashboardMockup() {
 }
 
 /* ── Hero demo: a review arrives, the AI reply types itself in, one click publishes it ── */
-const DEMO_REPLY = 'דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו, ונשמח לפצות בביקור הבא.'
+const DEMO_REPLY = 'דנה, תודה שכתבת לנו, ומצטערים על ההמתנה ועל המנה. זה לא הסטנדרט שלנו, ונשמח שתחזרי אלינו.'
 const TYPE_START = 18, TYPE_END = TYPE_START + Math.ceil(DEMO_REPLY.length / 2), CLICK = TYPE_END + 10, PUBLISHED = CLICK + 5, CYCLE = PUBLISHED + 30
 
 function HeroDemo() {
