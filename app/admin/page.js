@@ -10,6 +10,7 @@ import {
   Settings, Save, Mail, Phone, MessageSquare, Copy, Link, Network, Building2, CreditCard,
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
+import StandsAdmin from '@/components/StandsAdmin'
 import Logo from '@/components/Logo'
 
 /* ── NFC Link copy button ────────────────────────────────────── */
@@ -486,6 +487,7 @@ export default function AdminPage() {
     { key: 'pending',   label: pending.length > 0 ? `ממתינים (${pending.length})` : 'ממתינים' },
     { key: 'active',    label: `לקוחות פעילים (${active.length})` },
     { key: 'suspended', label: suspended.length > 0 ? `מושעים (${suspended.length})` : 'מושעים' },
+    { key: 'stands',    label: 'מעמדים' },
     { key: 'stats',     label: 'סטטיסטיקות' },
     { key: 'settings',  label: 'הגדרות אתר' },
   ]
@@ -679,6 +681,8 @@ export default function AdminPage() {
             )}
           </section>
         )}
+
+        {activeTab === 'stands' && <StandsAdmin stores={active} />}
 
         {/* ── STATS ── */}
         {activeTab === 'stats' && (
