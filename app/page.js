@@ -463,26 +463,6 @@ export default function HomePage() {
       {/* ── PRICING ── */}
       <PricingCalculator />
 
-      {/* ── CTA ── */}
-      <section className="py-24 px-6 bg-slate-900 text-center">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex justify-center gap-1 mb-6">
-            {[1,2,3,4,5].map(i => <Star key={i} size={24} className="fill-amber-400 text-amber-400" />)}
-          </div>
-          <h2 className="text-3xl md:text-4xl font-black text-white mb-4">מוכן להתחיל?</h2>
-          <p className="text-slate-400 mb-10">הצטרף לעסקים שכבר מנהלים את המוניטין שלהם בחכמה.</p>
-          <div className="flex gap-4 justify-center flex-wrap">
-            <Link href="/register"
-              className="bg-amber-500 hover:bg-amber-400 text-white font-bold px-10 py-4 rounded-2xl transition shadow-lg shadow-amber-900/40">
-              הירשם
-            </Link>
-            <Link href="/login"
-              className="bg-white/10 hover:bg-white/20 text-white font-bold px-10 py-4 rounded-2xl transition border border-white/10">
-              כניסה
-            </Link>
-          </div>
-        </div>
-      </section>
 
       <SiteFooter dir="rtl" />
     </div>
