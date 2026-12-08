@@ -302,8 +302,8 @@ function RegisterPageInner() {
             </div>
 
             <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-center">
-              <p className="text-amber-700 font-bold text-sm">7 ימי ניסיון חינם</p>
-              <p className="text-amber-600 text-xs mt-0.5">ללא חיוב עד סוף הניסיון</p>
+              <p className="text-amber-700 font-bold text-sm">ביטול בכל עת</p>
+              <p className="text-amber-600 text-xs mt-0.5">ללא התחייבות</p>
             </div>
 
             <button disabled={!selectedLoc} onClick={() => setStep('style')}
