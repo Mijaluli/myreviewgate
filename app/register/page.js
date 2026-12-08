@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
-import { CheckCircle, ArrowLeft, Building2, MessageSquare, Phone, MapPin } from 'lucide-react'
+import { CheckCircle, ArrowLeft, Building2, MessageSquare, Phone, MapPin, Plus, Minus } from 'lucide-react'
 import NextLink from 'next/link'
 import Logo from '@/components/Logo'
 import SiteFooter from '@/components/SiteFooter'
@@ -34,7 +34,7 @@ function RegisterPageInner() {
   const supabase = createClientComponentClient()
   const searchParams = useSearchParams()
 
-  // step: auth | select | style | done
+  // step: count | auth | select | style | done
   const [step, setStep] = useState('auth')
 
   const [userId,     setUserId]     = useState(null)
@@ -48,9 +48,19 @@ function RegisterPageInner() {
 
   const [branches, setBranches] = useState(1)
 
-  // Read branches from localStorage on mount (set by landing page pricing calculator)
+  // On mount: if came from pricing calculator (branches in localStorage) → skip counter
+  // If came from navbar "הירשם" → show counter step first
   useEffect(() => {
-    try { const s = localStorage.getItem('branches'); if (s) setBranches(parseInt(s,10)||1) } catch {}
+    try {
+      const s = localStorage.getItem('branches')
+      if (s) {
+        setBranches(parseInt(s,10)||1)
+        // already chose branches on landing page → go straight to Google
+      } else {
+        // no prior selection → show branch counter first
+        setStep('count')
+      }
+    } catch {}
   }, [])
 
   const [tone,      setTone]      = useState('friendly')
@@ -149,6 +159,53 @@ function RegisterPageInner() {
     } finally {
       setLoading(false)
     }
+  }
+
+  /* ── STEP: count ────────────────────────────────────────── */
+  if (step === 'count') {
+    return (
+      <div className="min-h-screen bg-[#f7f6f3] flex flex-col" dir="rtl">
+        <main className="flex-1 flex flex-col items-center justify-center p-5">
+          <div className="w-full max-w-sm">
+            <div className="flex justify-center mb-8"><Logo size="lg" /></div>
+            <div className="card p-8">
+              <div className="mb-6 text-center">
+                <h2 className="text-xl font-black text-slate-900">כמה עסקים אתם מנהלים?</h2>
+                <p className="text-slate-500 text-sm mt-1">נחשב עבורך את המחיר המדויק</p>
+              </div>
+
+              <div className="flex items-center justify-center gap-8 mb-6">
+                <button onClick={() => setBranches(b => Math.min(20, b+1))}
+                  className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25"
+                  disabled={branches >= 20}>
+                  <Plus size={18} />
+                </button>
+                <div className="text-center">
+                  <span className="text-7xl font-black text-amber-500 tabular-nums leading-none">{branches}</span>
+                  <p className="text-sm text-slate-400 mt-2">{branches === 1 ? 'עסק' : 'עסקים'}</p>
+                </div>
+                <button onClick={() => setBranches(b => Math.max(1, b-1))}
+                  className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25"
+                  disabled={branches <= 1}>
+                  <Minus size={18} />
+                </button>
+              </div>
+
+              <div className="bg-slate-50 rounded-2xl p-4 text-center mb-6 border border-slate-100">
+                <p className="text-2xl font-black text-slate-900">₪{price(branches)}<span className="text-sm font-normal text-slate-400"> / חודש</span></p>
+                <p className="text-xs text-slate-400 mt-1">₪{perB(branches)} לעסק{branches >= 3 && <span className="text-emerald-600 font-bold mr-2"> · חיסכון!</span>}</p>
+              </div>
+
+              <button onClick={() => { try { localStorage.setItem('branches', branches) } catch {}; setStep('auth') }}
+                className="btn-primary w-full">
+                המשך
+              </button>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    )
   }
 
   /* ── STEP: auth ─────────────────────────────────────────── */
