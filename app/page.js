@@ -271,7 +271,7 @@ function PricingCalculator() {
             )}
           </div>
 
-          <Link href="/register"
+          <Link href="/register?from=pricing"
             className="w-full bg-amber-500 hover:bg-amber-400 text-white font-black text-base py-4 rounded-2xl transition text-center block">
             התחילו עכשיו וקבלו שבוע חינם
           </Link>

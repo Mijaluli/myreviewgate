@@ -48,20 +48,16 @@ function RegisterPageInner() {
 
   const [branches, setBranches] = useState(1)
 
-  // On mount: if came from pricing calculator (branches in localStorage) → skip counter
-  // If came from navbar "הירשם" → show counter step first
+  // On mount: if came from pricing calculator (?from=pricing) → skip counter, use saved branches
+  // If came from navbar → show counter step first
   useEffect(() => {
+    const fromPricing = searchParams.get('from') === 'pricing'
     try {
       const s = localStorage.getItem('branches')
-      if (s) {
-        setBranches(parseInt(s,10)||1)
-        // already chose branches on landing page → go straight to Google
-      } else {
-        // no prior selection → show branch counter first
-        setStep('count')
-      }
+      if (s) setBranches(parseInt(s,10)||1)
     } catch {}
-  }, [])
+    if (!fromPricing) setStep('count')
+  }, [searchParams])
 
   const [tone,      setTone]      = useState('friendly')
   const [signature, setSignature] = useState('')
