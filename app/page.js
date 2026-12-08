@@ -247,17 +247,17 @@ function PricingCalculator() {
 
           {/* Counter */}
           <div className="flex items-center gap-8">
-            <button onClick={() => change(branches - 1)} disabled={branches <= 1}
+            <button onClick={() => change(branches + 1)} disabled={branches >= 20}
               className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25 disabled:cursor-not-allowed">
-              <Minus size={18} />
+              <Plus size={18} />
             </button>
             <div className="text-center">
               <span className="text-7xl font-black text-amber-500 tabular-nums leading-none">{branches}</span>
               <p className="text-sm text-slate-400 mt-2">עסקים</p>
             </div>
-            <button onClick={() => change(branches + 1)} disabled={branches >= 20}
+            <button onClick={() => change(branches - 1)} disabled={branches <= 1}
               className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25 disabled:cursor-not-allowed">
-              <Plus size={18} />
+              <Minus size={18} />
             </button>
           </div>
 
