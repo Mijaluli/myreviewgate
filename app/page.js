@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, CheckCircle, Shield, Link2, Inbox, MessageSquareReply, Sparkles, QrCode } from 'lucide-react'
+import { Star, ChevronDown, CheckCircle, Shield, Link2, Inbox, MessageSquareReply, Sparkles, Plus, Minus } from 'lucide-react'
 import SiteFooter from '@/components/SiteFooter'
 import Logo from '@/components/Logo'
 
@@ -219,6 +219,69 @@ function AlertMockup() {
   )
 }
 
+/* ── Pricing Calculator ─────────────────────────────────── */
+function PricingCalculator() {
+  const [branches, setBranches] = useState(1)
+
+  useEffect(() => {
+    try { const s = localStorage.getItem('branches'); if (s) setBranches(parseInt(s,10)||1) } catch {}
+  }, [])
+
+  const perBranch = branches >= 3 ? 99 : 130
+  const total = branches * perBranch
+
+  function change(n) {
+    const v = Math.max(1, Math.min(20, n))
+    setBranches(v)
+    try { localStorage.setItem('branches', v) } catch {}
+  }
+
+  return (
+    <section className="py-24 px-6 bg-slate-50" id="pricing" dir="rtl">
+      <div className="max-w-lg mx-auto text-center">
+        <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">מחשבון מחיר</p>
+        <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-3">כמה עסקים אתם מנהלים?</h2>
+        <p className="text-slate-500 mb-10">בחרו את מספר העסקים ונראה לכם את המחיר המדויק</p>
+
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-10 flex flex-col items-center gap-8">
+
+          {/* Counter */}
+          <div className="flex items-center gap-8">
+            <button onClick={() => change(branches + 1)} disabled={branches >= 20}
+              className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25 disabled:cursor-not-allowed">
+              <Plus size={18} />
+            </button>
+            <div className="text-center">
+              <span className="text-7xl font-black text-amber-500 tabular-nums leading-none">{branches}</span>
+              <p className="text-sm text-slate-400 mt-2">עסקים</p>
+            </div>
+            <button onClick={() => change(branches - 1)} disabled={branches <= 1}
+              className="w-12 h-12 rounded-full border-2 border-slate-200 flex items-center justify-center text-slate-500 hover:border-amber-400 hover:text-amber-500 transition disabled:opacity-25 disabled:cursor-not-allowed">
+              <Minus size={18} />
+            </button>
+          </div>
+
+          {/* Price */}
+          <div className="w-full bg-slate-50 rounded-2xl p-6 border border-slate-100 text-center">
+            <p className="text-slate-400 text-sm mb-1">סה&quot;כ לחודש</p>
+            <p className="text-5xl font-black text-slate-900">₪{total}</p>
+            <p className="text-slate-400 text-sm mt-2">₪{perBranch} לעסק · {branches} {branches === 1 ? 'עסק' : 'עסקים'}</p>
+            {branches >= 3 && (
+              <p className="text-emerald-600 text-xs font-bold mt-2">מ-3 עסקים ומעלה — ₪99 במקום ₪130</p>
+            )}
+          </div>
+
+          <Link href="/register?from=pricing"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-white font-black text-base py-4 rounded-2xl transition text-center block">
+            התחילו עכשיו
+          </Link>
+          <p className="text-slate-400 text-xs -mt-4">ביטול בכל עת</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ── Main Page ─────────────────────────────────────────── */
 export default function HomePage() {
   const [scrolled, setScrolled]     = useState(false)
@@ -394,9 +457,8 @@ export default function HomePage() {
           </Showcase>
         </div>
 
-        <div className="max-w-6xl mx-auto px-6 pb-24 grid sm:grid-cols-2 gap-5 text-right">
+        <div className="max-w-xl mx-auto px-6 pb-24 grid gap-5 text-right">
           {[
-            { Icon: QrCode, t:'QR לכל סניף', d:'קוד QR שמוביל ישר לביקורת ב-Google של הסניף. להורדה ולהדפסה.' },
             { Icon: Shield, t:'מאובטח', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
           ].map(f => (
             <div key={f.t} className="flex gap-4 bg-white rounded-2xl p-6 border border-slate-100">
@@ -413,59 +475,8 @@ export default function HomePage() {
       </div>
 
       {/* ── PRICING ── */}
-      <section className="py-24 px-6 bg-slate-50" id="pricing">
-        <div className="max-w-3xl mx-auto text-center">
-          <p className="text-amber-600 font-bold text-sm mb-3 uppercase tracking-widest">תמחור</p>
-          <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">פשוט ושקוף</h2>
-          <p className="text-slate-500 mb-12">צור קשר לקבלת הצעת מחיר מותאמת לעסק שלך</p>
-          <div className="grid md:grid-cols-2 gap-6 text-right">
-            {[
-              { name:'בסיסי',    price:'צור קשר', features:['קישור NFC/QR יחיד','דשבורד בסיסי','עד 100 סריקות לחודש','תמיכה במייל'],                                           highlight:false },
-              { name:'מקצועי', price:'צור קשר', features:['קישורים מרובים','אנליטיקה מתקדמת','סריקות ללא הגבלה','קישורים מותאמים (וולט, אינסטגרם...)','תמיכה מועדפת'], highlight:true  },
-            ].map(p => (
-              <div key={p.name} className={`rounded-3xl p-8 border flex flex-col ${p.highlight ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100 shadow-sm'}`}>
-                <h3 className={`font-black text-xl mb-1 ${p.highlight ? 'text-white' : 'text-slate-900'}`}>{p.name}</h3>
-                <p className={`text-3xl font-black mb-6 ${p.highlight ? 'text-amber-300' : 'text-amber-500'}`}>{p.price}</p>
-                <ul className="flex flex-col gap-2.5 mb-8 flex-1">
-                  {p.features.map(f => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <CheckCircle size={15} className={p.highlight ? 'text-amber-400' : 'text-emerald-500'} />
-                      <span className={p.highlight ? 'text-slate-200' : 'text-slate-600'}>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/contact"
-                  className={`block text-center py-3 rounded-2xl font-bold text-sm transition ${
-                    p.highlight ? 'bg-amber-400 hover:bg-amber-300 text-white' : 'bg-slate-800 text-white hover:bg-slate-700'
-                  }`}>
-                  צור קשר
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <PricingCalculator />
 
-      {/* ── CTA ── */}
-      <section className="py-24 px-6 bg-slate-900 text-center">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex justify-center gap-1 mb-6">
-            {[1,2,3,4,5].map(i => <Star key={i} size={24} className="fill-amber-400 text-amber-400" />)}
-          </div>
-          <h2 className="text-3xl md:text-4xl font-black text-white mb-4">מוכן להתחיל?</h2>
-          <p className="text-slate-400 mb-10">הצטרף לעסקים שכבר מנהלים את המוניטין שלהם בחכמה.</p>
-          <div className="flex gap-4 justify-center flex-wrap">
-            <Link href="/register"
-              className="bg-amber-500 hover:bg-amber-400 text-white font-bold px-10 py-4 rounded-2xl transition shadow-lg shadow-amber-900/40">
-              הירשם
-            </Link>
-            <Link href="/login"
-              className="bg-white/10 hover:bg-white/20 text-white font-bold px-10 py-4 rounded-2xl transition border border-white/10">
-              כניסה
-            </Link>
-          </div>
-        </div>
-      </section>
 
       <SiteFooter dir="rtl" />
     </div>

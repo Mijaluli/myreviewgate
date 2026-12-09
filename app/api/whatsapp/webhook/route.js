@@ -41,7 +41,8 @@ async function publishFromButton(from, payload) {
     .select('id, store_id, location_id, google_review_id, google_location_name, ai_draft, owner_reply').eq('id', id).maybeSingle()
   if (!review) return 'הביקורת לא נמצאה, אפשר לענות מהדשבורד'
 
-  const { data: store } = await db.from('stores').select('user_id').eq('id', review.store_id).single()
+  const { data: store } = await db.from('stores').select('user_id, status').eq('id', review.store_id).single()
+  if (store?.status !== 'approved') return 'החשבון אינו פעיל'
   const person = (await alertPeople(db, store.user_id, review.location_id)).find(p => p.number === from)
   if (!person) {
     console.error('whatsapp publish from an unknown number', from, id)

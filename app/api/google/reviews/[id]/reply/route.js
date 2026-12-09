@@ -2,7 +2,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { svc, putReply } from '@/lib/google'
-import { storeAccess, canAct } from '@/lib/access'
+import { storeAccess, canAct, isActive } from '@/lib/access'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +19,7 @@ export async function POST(request, { params }) {
 
   const access = await storeAccess(supabase, user.id)
   if (!access) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  if (!isActive(access)) return NextResponse.json({ error: 'החשבון אינו פעיל' }, { status: 403 })
 
   const db = svc()
   const { data: review } = await db.from('google_reviews')

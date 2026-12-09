@@ -30,7 +30,7 @@ export async function GET(request) {
       const hasAccess = !!store || profile?.role === 'super_admin' || !!profile?.location_id
       // The Google sign-in also grants Business access; a new signup keeps the token until its store exists.
       if (!hasAccess) {
-        if (session?.provider_refresh_token && await hasBusiness(session)) {
+        if (session?.provider_token) {
           await svc().from('pending_google_tokens').upsert({
             user_id: user.id, ...googleToken(session),
           }, { onConflict: 'user_id' })

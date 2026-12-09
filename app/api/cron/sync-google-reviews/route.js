@@ -7,6 +7,10 @@ export const dynamic = 'force-dynamic'
 // shortcut: stores run one after another in one request; move to a queue when a run nears the function time limit.
 export async function GET(request) {
   const auth = request.headers.get('authorization')
+  if (!process.env.CRON_SECRET) {
+    console.error('CRON_SECRET is not set; cron sync refused')
+    return NextResponse.json({ error: 'Not configured' }, { status: 500 })
+  }
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

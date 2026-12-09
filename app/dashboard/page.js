@@ -13,10 +13,10 @@ import ReplyProfile from '@/components/ReplyProfile'
 import WhatsAppAlerts from '@/components/WhatsAppAlerts'
 import ReviewsInbox from '@/components/ReviewsInbox'
 import BranchStats from '@/components/BranchStats'
-import QRDownload from '@/components/QRDownload'
 import BulkBranchEdit from '@/components/BulkBranchEdit'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
+import { allRows } from '@/lib/allRows'
 import Image from 'next/image'
 
 // Instagram connect UI is built but hidden until the Meta App is approved/configured (META_APP_ID/SECRET).
@@ -301,8 +301,7 @@ function DashboardPage() {
         setSelectedLocation(loc)
         setLocations([loc])
 
-        const { data: evData } = await supabase.from('analytics_events').select('*').eq('location_id', loc.id).order('created_at', { ascending: false })
-        setEvents(evData ?? [])
+        setEvents(await allRows(() => supabase.from('analytics_events').select('*').eq('location_id', loc.id).order('created_at', { ascending: false })).catch(() => []))
         const gr = await fetch('/api/google/reviews', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
         setGoogleConnected(gr.connected ?? false)
         setGoogleReviews(gr.reviews ?? [])
@@ -313,8 +312,7 @@ function DashboardPage() {
     const { data: storeData } = await supabase.from('stores').select('*').eq('user_id', user.id).single()
     setStore(storeData ?? null)
     if (storeData?.status === 'approved') {
-      const { data: evData } = await supabase.from('analytics_events').select('*').eq('store_id', storeData.id).order('created_at', { ascending: false })
-      setEvents(evData ?? [])
+      setEvents(await allRows(() => supabase.from('analytics_events').select('*').eq('store_id', storeData.id).order('created_at', { ascending: false })).catch(() => []))
 
       fetch('/api/google/reviews', { cache: 'no-store' })
         .then(r => r.json())
@@ -428,8 +426,10 @@ function DashboardPage() {
   }
 
   async function handleDeleteLocation(id) {
-    await fetch(`/api/locations/${id}`, { method: 'DELETE' })
+    const res = await fetch(`/api/locations/${id}`, { method: 'DELETE' }).catch(() => null)
+    if (!res?.ok) { alert((await res?.json().catch(() => ({})))?.error || 'מחיקת הסניף נכשלה'); return }
     setLocations(prev => prev.filter(l => l.id !== id))
+    setChainInfo(prev => prev ? { ...prev, used: Math.max(0, prev.used - 1) } : prev)
   }
 
   async function syncGoogle() {
@@ -501,13 +501,13 @@ function DashboardPage() {
   const displayGoogleReviews = (isChain && selectedLocation
     ? googleReviews.filter(r => r.location_id === selectedLocation.id)
     : googleReviews).filter(r => new Date(r.published_at || r.synced_at) >= rangeStart)
-  const displayGoogleTotal = isChain && selectedLocation
-    ? displayGoogleReviews.length
-    : (googleTotal ?? 0)
-  const displayGoogleRating = isChain && selectedLocation
-    ? (displayGoogleReviews.length
-        ? displayGoogleReviews.reduce((s,r) => s + (r.rating||0), 0) / displayGoogleReviews.length
-        : null)
+  // Google's own per-branch figures; a whole chain adds up its branches, the rating weighted by review count.
+  const branchFigures = (isChain && selectedLocation ? [selectedLocation] : isChain ? locations : [])
+    .filter(l => l.google_review_count != null)
+  const chainCount = branchFigures.reduce((s, l) => s + Number(l.google_review_count), 0)
+  const displayGoogleTotal = isChain ? chainCount : (googleTotal ?? 0)
+  const displayGoogleRating = isChain
+    ? (chainCount ? branchFigures.reduce((s, l) => s + Number(l.google_rating ?? 0) * Number(l.google_review_count), 0) / chainCount : null)
     : (googleRating ? Number(googleRating) : null)
 
   /* ── computed data ── */
@@ -751,12 +751,13 @@ function DashboardPage() {
                       { label:'דירוג ממוצע', value: googleAvg, stars: parseFloat(googleAvg) || 0, sub: 'דירוג Google' },
                       { label:'חדשות החודש', value: newThisMonth.toString(), sub: 'ביקורות Google' },
                       (() => {
-                        if (googleReviews.length === 0) return { label:'ביקורות גוגל ליום', value:'—', sub:'אין ביקורות עדיין' }
-                        const dates = googleReviews.map(r => new Date(r.published_at || r.synced_at)).filter(d => !isNaN(d))
+                        const pool = isChain && selectedLocation ? googleReviews.filter(r => r.location_id === selectedLocation.id) : googleReviews
+                        if (pool.length === 0) return { label:'ביקורות גוגל ליום', value:'—', sub:'אין ביקורות עדיין' }
+                        const dates = pool.map(r => new Date(r.published_at || r.synced_at)).filter(d => !isNaN(d))
                         const oldest = new Date(Math.min(...dates))
                         const daysSince = Math.max(1, Math.round((new Date() - oldest) / (1000 * 60 * 60 * 24)))
-                        const avgPerDay = (googleReviews.length / daysSince).toFixed(1)
-                        return { label:'ביקורות גוגל ליום', value: avgPerDay, sub: `${googleReviews.length} ביקורות · ${daysSince} ימים` }
+                        const avgPerDay = (pool.length / daysSince).toFixed(1)
+                        return { label:'ביקורות גוגל ליום', value: avgPerDay, sub: `${pool.length} ביקורות · ${daysSince} ימים` }
                       })(),
                     ].map(s => (
                       <div key={s.label} className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
@@ -954,12 +955,6 @@ function DashboardPage() {
                       עריכה מרוכזת ב-Google
                     </button>
                   )}
-                  {locations.length > 0 && (
-                    <a href="/dashboard/qr" target="_blank" rel="noreferrer"
-                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition whitespace-nowrap">
-                      הדפס QR לכל הסניפים
-                    </a>
-                  )}
                   <button
                     onClick={() => { setShowAddLocation(true); setLocationMsg(null) }}
                     disabled={chainInfo && chainInfo.used >= chainInfo.max_locations}
@@ -1125,7 +1120,6 @@ function DashboardPage() {
                           className="text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                           <ExternalLink size={12}/>
                         </a>
-                        <QRDownload url={`https://myreviewgate.com/${loc.slug}`} fileName={`qr-${loc.slug}`} className="text-amber-600" />
                       </div>
                     </div>
                   ))}
@@ -1217,7 +1211,7 @@ function DashboardPage() {
                 const nfcUrl  = `https://myreviewgate.com/${nfcSlug}`
                 return (
                   <div className="bg-amber-50 border border-amber-100 rounded-2xl px-5 py-3.5 flex items-center gap-3">
-                    <span className="text-xs font-bold text-amber-600 whitespace-nowrap">קישור NFC/QR:</span>
+                    <span className="text-xs font-bold text-amber-600 whitespace-nowrap">קישור NFC:</span>
                     <span className="text-xs font-mono text-amber-800 flex-1 truncate" dir="ltr">{nfcUrl}</span>
                     <button onClick={async () => {
                       await navigator.clipboard.writeText(nfcUrl)
@@ -1229,7 +1223,6 @@ function DashboardPage() {
                       className="p-1.5 text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                       <ExternalLink size={14}/>
                     </a>
-                    <QRDownload url={nfcUrl} fileName={`qr-${nfcSlug}`} className="text-amber-600" />
                   </div>
                 )
               })()}

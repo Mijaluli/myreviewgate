@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import StoreForm from '@/components/StoreForm'
 import Logo from '@/components/Logo'
+import { allRows } from '@/lib/allRows'
 
 /* ── NFC Link copy button ────────────────────────────────────── */
 function NfcLinkButton({ slug }) {
@@ -379,9 +380,9 @@ export default function AdminPage() {
 
   const fetchAll = useCallback(async () => {
     if (!user) return
-    const [{ data: stores }, { data: events }] = await Promise.all([
+    const [{ data: stores }, events] = await Promise.all([
       supabase.from('stores').select('*').order('created_at', { ascending: false }),
-      supabase.from('analytics_events').select('store_id, event_type, link_label, created_at'),
+      allRows(() => supabase.from('analytics_events').select('store_id, event_type, link_label, created_at').order('created_at', { ascending: false })).catch(() => []),
     ])
     const all = stores ?? []
     setPending(all.filter(s => s.status === 'pending'))

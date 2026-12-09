@@ -23,7 +23,11 @@ export async function DELETE(request, { params }) {
   const { data: loc } = await svc().from('locations').select('store_id').eq('id', params.id).single()
   if (!loc || loc.store_id !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  await svc().from('locations').delete().eq('id', params.id)
+  const { error } = await svc().from('locations').delete().eq('id', params.id)
+  if (error) {
+    console.error('branch delete failed', params.id, error)
+    return NextResponse.json({ error: 'מחיקת הסניף נכשלה' }, { status: 500 })
+  }
 
   return NextResponse.json({ ok: true })
 }

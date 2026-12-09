@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,13 +13,17 @@ const svc = () => createClient(
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
-  const userId = searchParams.get('state')
+  const state = searchParams.get('state')
   const error = searchParams.get('error')
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   const redirectUri = `${siteUrl}/api/instagram/callback`
 
-  if (error || !code || !userId) {
+  const { data: { user } } = await createRouteHandlerClient({ cookies }).auth.getUser()
+  const userId = user?.id
+  const expected = cookies().get('ig_oauth_state')?.value
+
+  if (error || !code || !userId || !state || state !== expected) {
     return NextResponse.redirect(`${siteUrl}/dashboard?instagram_error=1`)
   }
 

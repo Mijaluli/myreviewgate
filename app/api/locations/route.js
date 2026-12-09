@@ -71,11 +71,13 @@ export async function POST(request) {
 
   // Build slug: prefix-suffix
   const prefix = store.location_slug_prefix || 'branch'
-  const slug = `${prefix}-${suffix.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')}`
+  const cleanSuffix = String(suffix).toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+  if (!cleanSuffix) return NextResponse.json({ error: 'מזהה הסניף צריך להיות באנגלית או במספרים' }, { status: 400 })
+  const slug = `${prefix}-${cleanSuffix}`
 
-  if (!/^[a-z0-9-]+$/.test(slug)) {
-    return NextResponse.json({ error: 'מזהה לא חוקי' }, { status: 400 })
-  }
+  // A store with the same address would hide this branch's page.
+  const { data: taken } = await svc().from('stores').select('id').eq('slug', slug).maybeSingle()
+  if (taken) return NextResponse.json({ error: 'כתובת URL זו כבר בשימוש' }, { status: 409 })
 
   const { data: location, error } = await svc()
     .from('locations')

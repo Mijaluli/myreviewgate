@@ -10,7 +10,7 @@ vi.mock('@/lib/draft', () => ({ draftPendingReviews: vi.fn() }))
 vi.mock('@supabase/auth-helpers-nextjs', () => ({
   createRouteHandlerClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'owner' } } }) },
-    from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'store-1' } }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'store-1', status: 'approved' } }) }) }) }),
   }),
 }))
 vi.mock('@/lib/google', async importOriginal => ({

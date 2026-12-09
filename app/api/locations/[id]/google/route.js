@@ -11,8 +11,9 @@ export async function POST(request, { params }) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: store } = await supabase.from('stores').select('id').eq('user_id', user.id).single()
+  const { data: store } = await supabase.from('stores').select('id, status').eq('user_id', user.id).single()
   if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
+  if (store.status !== 'approved') return NextResponse.json({ error: 'החשבון אינו פעיל' }, { status: 403 })
 
   const db = svc()
   const { data: loc } = await db.from('locations').select('store_id, google_location_name').eq('id', params.id).single()
