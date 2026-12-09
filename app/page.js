@@ -442,6 +442,21 @@ export default function HomePage() {
           <AlertMockup />
         </Showcase>
 
+        <div className="bg-slate-50">
+          <Showcase
+            flip
+            eyebrow="ליד הקופה"
+            title="הצמדה אחת, והלקוח כבר כותב בגוגל"
+            text="הלקוח מצמיד את הטלפון לסטנד, ונפתח לו דף שמוביל לביקורת של הסניף ב-Google. הביקורת מגיעה אליכם עם תגובה מוכנה."
+            points={['בלי אפליקציה ובלי לסרוק', 'כל לקוח מגיע לכפתור הביקורת, בלי סינון', 'תגובת AI מחכה לאישור שלכם']}
+          >
+            {/* Silent loop made in Remotion; reduced motion gets the still. */}
+            <video src="/stand-loop.mp4" poster="/stand-loop.jpg" autoPlay muted loop playsInline aria-hidden="true"
+              className="w-full max-w-md mx-auto rounded-3xl shadow-2xl shadow-slate-900/10 motion-reduce:hidden" />
+            <img src="/stand-loop.jpg" alt="" className="hidden motion-reduce:block w-full max-w-md mx-auto rounded-3xl shadow-2xl shadow-slate-900/10" />
+          </Showcase>
+        </div>
+
         <div className="max-w-xl mx-auto px-6 pb-24 grid gap-5 text-right">
           {[
             { Icon: Shield, t:'מאובטח', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
