@@ -117,7 +117,7 @@ function StandVideo() {
     const v = ref.current
     if (!v || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { v.currentTime = 0; v.play().catch(() => {}) } else v.pause()
+      if (e.isIntersecting) { v.currentTime = 0; v.play().catch(() => v.load()) } else v.pause() // autoplay blocked (iPhone Low Power Mode): show the poster, not the blank first frame
     }, { threshold: 0.5 })
     io.observe(v)
     return () => io.disconnect()
