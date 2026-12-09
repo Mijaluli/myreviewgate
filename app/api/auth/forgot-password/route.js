@@ -1,8 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { sendPasswordResetEmail } from '@/lib/email'
+import { rateLimited } from '@/lib/ratelimit'
 
 export async function POST(request) {
+  if (rateLimited(request, 'forgot', 5, 3600_000)) {
+    return NextResponse.json({ error: 'יותר מדי בקשות, נסו שוב מאוחר יותר' }, { status: 429 })
+  }
   const { email } = await request.json()
   if (!email) return NextResponse.json({ error: 'חסר מייל' }, { status: 400 })
 

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react'
 import { Star, ExternalLink } from 'lucide-react'
 import Image from 'next/image'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { getLang } from '@/lib/i18n'
 import Logo from '@/components/Logo'
 import SiteFooter from '@/components/SiteFooter'
@@ -65,8 +64,11 @@ function getIcon(url, label) {
 }
 
 export default function CustomerReviewPage({ store }) {
-  const supabase = createClientComponentClient()
   const tracked = useRef(false)
+  const track = (event, label) => fetch('/api/track', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ id: store.id, kind: store._type, event, label }),
+  }).catch(() => {})
 
   const t = getLang('he')
   // A branch page shows the business name with the branch under it, unless the branch name already has it.
@@ -79,16 +81,17 @@ export default function CustomerReviewPage({ store }) {
   useEffect(() => {
     if (tracked.current) return
     tracked.current = true
-    supabase.from('analytics_events').insert({ store_id: store.id, event_type: 'view' }).then(() => {})
-  }, [store.id, supabase])
+    track('view')
+  }, [store.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handleGoogle() {
-    await supabase.from('analytics_events').insert({ store_id: store.id, event_type: 'click_google' })
+  function handleGoogle() {
+    if (!store.google_review_url) return
+    track('click_google')
     window.location.href = store.google_review_url
   }
 
-  async function handleCustomLink(link) {
-    await supabase.from('analytics_events').insert({ store_id: store.id, event_type: 'click_custom', link_label: link.label })
+  function handleCustomLink(link) {
+    track('click_custom', link.label)
     window.open(link.url, '_blank', 'noopener')
   }
 
@@ -141,7 +144,7 @@ export default function CustomerReviewPage({ store }) {
 
               <div className="w-full flex flex-col gap-3" role="list">
                 {/* Google */}
-                <button onClick={handleGoogle} role="listitem"
+                {store.google_review_url && <button onClick={handleGoogle} role="listitem"
                   aria-label={t.rateGoogle}
                   className="w-full flex items-center gap-4 bg-white border-2 border-amber-200
                     rounded-2xl px-5 py-4 shadow-sm
@@ -154,7 +157,7 @@ export default function CustomerReviewPage({ store }) {
                     <p className="text-xs text-slate-400 mt-0.5">{t.rateGoogleSub}</p>
                   </div>
                   <span className="text-slate-300 text-base" aria-hidden="true">←</span>
-                </button>
+                </button>}
 
                 {/* Custom links */}
                 {customLinks.map((link, i) => (

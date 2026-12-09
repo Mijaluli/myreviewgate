@@ -24,7 +24,7 @@ const FEATURES = [
 ]
 
 function slugify(t) {
-  return t.toLowerCase().replace(/[֐-׿]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'my-business'
+  return t.toLowerCase().replace(/[֐-׿]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
 }
 
 function price(b) { return b >= 3 ? b * 99 : b * 130 }
@@ -141,8 +141,8 @@ function RegisterPageInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId, name, slug, googleUrl,
-          ownerEmail, fullName, email: ownerEmail,
+          name, slug, googleUrl, locationPath: selectedLoc.path,
+          ownerEmail, fullName,
           branchCount: branches,
           replyProfile: { tone, signature, contact: whatsapp ? `WhatsApp: ${whatsapp}` : '' },
         }),

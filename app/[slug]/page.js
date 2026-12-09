@@ -3,6 +3,7 @@ import SiteFooter from '@/components/SiteFooter'
 import Logo from '@/components/Logo'
 import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 
 // Always fetch fresh — never serve stale store data from cache
@@ -56,7 +57,14 @@ async function getStore(slug) {
   }
 }
 
+// Link previews (WhatsApp, Facebook, Telegram...) and crawlers open the page without a real customer.
+const BOT = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|skype|embedly|vkshare|headless/i
+
 async function recordScan(entity) {
+  if (BOT.test(headers().get('user-agent') ?? '')) return
+  const { error } = await svc().rpc('increment_scan', { p_kind: entity._type, p_id: entity.id })
+  if (!error) return
+  // Before migration 026 runs, fall back to the old update.
   if (entity._type === 'location') {
     await svc()
       .from('locations')
@@ -105,11 +113,8 @@ export default async function SlugPage({ params }) {
 
   if (!store) notFound()
 
-  // Count every visit as an NFC scan (fire-and-forget)
-  recordScan(store).catch(() => {})
-
-  // Suspended store — show blocked page
-  if (store.status === 'suspended') {
+  // Only an active business's page is open to customers.
+  if (store.status !== 'approved') {
     return (
       <div className="min-h-screen bg-[#f7f6f3] flex flex-col" dir="rtl">
         <header className="bg-white border-b-2 border-slate-900">
@@ -138,5 +143,6 @@ export default async function SlugPage({ params }) {
     )
   }
 
+  await recordScan(store).catch(() => {})
   return <CustomerReviewPage store={store} />
 }

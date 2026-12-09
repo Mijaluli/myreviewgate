@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { storeAccess } from '@/lib/access'
+import { allRows } from '@/lib/allRows'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,13 +25,11 @@ export async function GET() {
     svc().from('google_oauth_tokens').select('store_id').eq('store_id', access.storeId).maybeSingle(),
   ])
 
-  let query = svc()
-    .from('google_reviews')
-    .select('*')
-    .eq('store_id', access.storeId)
-    .order('published_at', { ascending: false })
-  if (access.locationId) query = query.eq('location_id', access.locationId)
-  const { data: reviews } = await query
+  const reviews = await allRows(() => {
+    let q = svc().from('google_reviews').select('*').eq('store_id', access.storeId)
+      .order('published_at', { ascending: false }).order('id')
+    return access.locationId ? q.eq('location_id', access.locationId) : q
+  }).catch(e => { console.error('reviews load failed', access.storeId, e); return [] })
 
   const connected = !!tokenRow
 

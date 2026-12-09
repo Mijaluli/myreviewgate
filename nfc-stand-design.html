@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>עיצוב מעמד NFC</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f0f0;
+    --card-bg: #fff;
+    --text: #1a1a2e;
+    --muted: #666;
+    --accent: #f59e0b;
+    --accent-dark: #d97706;
+    --google-blue: #4285F4;
+    --radius: 16px;
+    --shadow: 0 8px 40px rgba(0,0,0,0.13);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a2e;
+      --card-bg: #252540;
+      --text: #f5f5f5;
+      --muted: #aaa;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1a2e;
+    --card-bg: #252540;
+    --text: #f5f5f5;
+    --muted: #aaa;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Rubik', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+    gap: 32px;
+  }
+
+  h1 { font-size: 1.3rem; font-weight: 700; color: var(--text); }
+  .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+  .header { text-align: center; }
+
+  /* ── The stand card ───────────────────────────────── */
+  .stand-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* 76×127.5mm → aspect ratio 76:127.5 ≈ 0.596 */
+  .stand {
+    width: 228px; /* 3× scale for screen preview */
+    height: 382px;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 18px 18px;
+    cursor: pointer;
+    transition: transform .18s;
+  }
+  .stand:hover { transform: translateY(-3px); }
+
+  /* ── Dark variant (default) ── */
+  .stand.dark {
+    background: linear-gradient(160deg, #0f0f1a 0%, #1a1a2e 60%, #0f0f1a 100%);
+    color: #fff;
+  }
+  .stand.dark .stand-brand { color: rgba(255,255,255,0.45); }
+  .stand.dark .stand-line { background: rgba(255,255,255,0.08); }
+  .stand.dark .nfc-ring { border-color: rgba(245,158,11,0.35); }
+  .stand.dark .nfc-ring-inner { border-color: rgba(245,158,11,0.6); }
+  .stand.dark .nfc-dot { background: var(--accent); }
+  .stand.dark .cta-box { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
+  .stand.dark .cta-text { color: #fff; }
+  .stand.dark .cta-sub { color: rgba(255,255,255,0.5); }
+
+  /* ── White variant ── */
+  .stand.white {
+    background: #ffffff;
+    color: #1a1a2e;
+    border: 1.5px solid #e5e7eb;
+  }
+  .stand.white .stand-brand { color: rgba(0,0,0,0.3); }
+  .stand.white .stand-line { background: rgba(0,0,0,0.07); }
+  .stand.white .nfc-ring { border-color: rgba(245,158,11,0.3); }
+  .stand.white .nfc-ring-inner { border-color: rgba(245,158,11,0.55); }
+  .stand.white .nfc-dot { background: var(--accent); }
+  .stand.white .cta-box { background: #f9fafb; border-color: #e5e7eb; }
+  .stand.white .cta-text { color: #1a1a2e; }
+  .stand.white .cta-sub { color: #9ca3af; }
+
+  /* Top brand */
+  .stand-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .stand-logo-mark {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .stand-logo-mark svg { width: 13px; height: 13px; }
+  .stand-brand {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .stand-brand strong { color: var(--accent); font-weight: 900; }
+
+  .stand-line { height: 1px; width: 100%; margin: 2px 0; }
+
+  /* NFC icon */
+  .nfc-icon-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+  }
+  .nfc-rings {
+    position: relative;
+    width: 72px; height: 72px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nfc-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid;
+  }
+  .nfc-ring:nth-child(1) { width: 72px; height: 72px; }
+  .nfc-ring:nth-child(2) { width: 50px; height: 50px; }
+  .nfc-ring-inner {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid;
+    width: 32px; height: 32px;
+  }
+  .nfc-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    position: absolute;
+  }
+
+  .nfc-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* Google stars */
+  .google-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .g-logo {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.01em;
+  }
+  .stars { font-size: 1rem; letter-spacing: 1px; color: #fbbc04; }
+
+  /* CTA box */
+  .cta-box {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid;
+    padding: 10px 10px 8px;
+    text-align: center;
+  }
+  .cta-text {
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .cta-sub {
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .controls h2 { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+  input[type="text"] {
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'Rubik', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  .variant-row { display: flex; gap: 10px; }
+  .variant-btn {
+    flex: 1;
+    padding: 9px;
+    border-radius: 10px;
+    border: 2px solid #e5e7eb;
+    background: none;
+    font-family: 'Rubik', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .variant-btn.active { border-color: var(--accent); background: rgba(245,158,11,0.08); color: var(--accent-dark); }
+
+  .download-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Rubik', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .download-btn:hover { background: var(--accent-dark); }
+
+  .stands-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stand-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .stand-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+
+  .note { font-size: 0.72rem; color: var(--muted); text-align: center; max-width: 420px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>עיצוב מעמד NFC</h1>
+  <p class="subtitle">76 × 127.5 מ"מ — הדפסה אצל היצרן</p>
+</div>
+
+<!-- Live preview of both variants -->
+<div class="stands-row" id="stands-row">
+  <div class="stand-col">
+    <div class="stand dark" id="stand-dark">
+      <div class="stand-top">
+        <div class="stand-logo-mark">
+          <svg viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5L10 4.5L8.5 8H4.5L3 4.5L6.5 1.5Z" fill="white" opacity=".9"/><circle cx="6.5" cy="9.5" r="1.5" fill="white" opacity=".6"/></svg>
+        </div>
+        <span class="stand-brand"><strong>my</strong>ReviewGate</span>
+      </div>
+      <div class="stand-line"></div>
+
+      <div class="nfc-icon-wrap">
+        <div class="nfc-rings">
+          <div class="nfc-ring"></div>
+          <div class="nfc-ring"></div>
+          <div class="nfc-ring-inner"></div>
+          <div class="nfc-dot"></div>
+        </div>
+        <span class="nfc-label">NFC</span>
+      </div>
+
+      <div class="google-row">
+        <div class="g-logo">
+          <svg viewBox="0 0 18 18" width="14" height="14">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+            <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+          </svg>
+          <span style="color:#4285F4">G</span><span style="color:#ea4335">o</span><span style="color:#fbbc05">o</span><span style="color:#4285F4">g</span><span style="color:#34a853">l</span><span style="color:#ea4335">e</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+
+      <div class="cta-box">
+        <div class="cta-text" id="cta-dark">קרב את הטלפון<br>ודרג אותנו ב-Google</div>
+        <div class="cta-sub">Tap your phone to review</div>
+      </div>
+    </div>
+    <span class="stand-label">כהה</span>
+  </div>
+
+  <div class="stand-col">
+    <div class="stand white" id="stand-white">
+      <div class="stand-top">
+        <div class="stand-logo-mark">
+          <svg viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5L10 4.5L8.5 8H4.5L3 4.5L6.5 1.5Z" fill="white" opacity=".9"/><circle cx="6.5" cy="9.5" r="1.5" fill="white" opacity=".6"/></svg>
+        </div>
+        <span class="stand-brand"><strong>my</strong>ReviewGate</span>
+      </div>
+      <div class="stand-line"></div>
+
+      <div class="nfc-icon-wrap">
+        <div class="nfc-rings">
+          <div class="nfc-ring"></div>
+          <div class="nfc-ring"></div>
+          <div class="nfc-ring-inner"></div>
+          <div class="nfc-dot"></div>
+        </div>
+        <span class="nfc-label">NFC</span>
+      </div>
+
+      <div class="google-row">
+        <div class="g-logo">
+          <svg viewBox="0 0 18 18" width="14" height="14">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+            <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+          </svg>
+          <span style="color:#4285F4">G</span><span style="color:#ea4335">o</span><span style="color:#fbbc05">o</span><span style="color:#4285F4">g</span><span style="color:#34a853">l</span><span style="color:#ea4335">e</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+
+      <div class="cta-box">
+        <div class="cta-text" id="cta-white">קרב את הטלפון<br>ודרג אותנו ב-Google</div>
+        <div class="cta-sub">Tap your phone to review</div>
+      </div>
+    </div>
+    <span class="stand-label">לבן</span>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <h2>התאמה אישית</h2>
+  <div class="field">
+    <label>טקסט ראשי (לא חובה לשנות)</label>
+    <input type="text" id="cta-input" value="קרב את הטלפון ודרג אותנו ב-Google" placeholder="טקסט הקריאה לפעולה">
+  </div>
+  <div class="download-btn" onclick="downloadInstructions()">
+    ⬇ הורד הוראות להזמנה (PDF-ready)
+  </div>
+</div>
+
+<p class="note">
+  שלח את ה-screenshot של העיצוב שבחרת ליצרן. גודל: 76×127.5 מ"מ. הדפסה על מדבקה ויניל.
+</p>
+
+<script>
+  const ctaInput = document.getElementById('cta-input')
+
+  ctaInput.addEventListener('input', () => {
+    const val = ctaInput.value.replace(' ב-Google', '<br>ב-Google')
+    document.getElementById('cta-dark').innerHTML = val.includes('<br>') ? val : val + '<br>ב-Google'
+    document.getElementById('cta-white').innerHTML = val.includes('<br>') ? val : val + '<br>ב-Google'
+  })
+
+  function downloadInstructions() {
+    const text = `הוראות הדפסה — מעמד NFC myReviewGate
+==================================
+גודל: 76 × 127.5 מ"מ
+חומר: מדבקה ויניל מבריק / מט
+צד: חד צדדי
+עיצוב: צירוף תמונת ה-screenshot מהאתר
+רזולוציה מינימלית: 300 DPI
+
+Artwork: PNG שקוף על רקע כהה (גרסת dark) או לבן (גרסת white)
+שלח גרסת dark = מתאים למעמד שחור
+שלח גרסת white = מתאים למעמד לבן`
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'nfc-stand-print-instructions.txt'
+    a.click()
+  }
+</script>
+</body>
+</html>

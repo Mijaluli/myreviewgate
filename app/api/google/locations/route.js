@@ -31,7 +31,7 @@ export async function POST(request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { location_path } = await request.json()
-  if (!location_path) return NextResponse.json({ error: 'location_path required' }, { status: 400 })
+  if (!/^accounts\/[^/]+\/locations\/[^/]+$/.test(location_path ?? '')) return NextResponse.json({ error: 'location_path required' }, { status: 400 })
 
   const { data: store } = await supabase.from('stores').select('id').eq('user_id', user.id).single()
   if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 })

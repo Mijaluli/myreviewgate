@@ -20,7 +20,7 @@ const fakeDb = () => ({
 })
 function answer({ table, ops }) {
   if (table === 'google_reviews') return ops.some(o => o[0] === 'update') ? { error: null } : { data: review }
-  if (table === 'stores') return { data: { user_id: 'owner' } }
+  if (table === 'stores') return { data: { user_id: 'owner', status: 'approved' } }
   if (table === 'profiles') return { data: people }
   if (table === 'google_oauth_tokens') return { data: { access_token: 't' } }
 }
