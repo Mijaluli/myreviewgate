@@ -384,8 +384,8 @@ export default function HomePage() {
             flip
             eyebrow="ליד הקופה"
             title="הצמדה אחת, והלקוח כבר כותב בגוגל"
-            text="הלקוח מצמיד את הטלפון לסטנד או סורק את ה-QR, ונפתח לו דף שמוביל לביקורת של הסניף ב-Google. הביקורת מגיעה אליכם עם תגובה מוכנה."
-            points={['עובד עם תג NFC ועם קוד QR', 'כל לקוח מגיע לכפתור הביקורת, בלי סינון', 'תגובת AI מחכה לאישור שלכם']}
+            text="הלקוח מצמיד את הטלפון לסטנד, ונפתח לו דף שמוביל לביקורת של הסניף ב-Google. הביקורת מגיעה אליכם עם תגובה מוכנה."
+            points={['בלי אפליקציה ובלי לסרוק', 'כל לקוח מגיע לכפתור הביקורת, בלי סינון', 'תגובת AI מחכה לאישור שלכם']}
           >
             {/* Silent loop made in Remotion; reduced motion gets the still. */}
             <video src="/stand-loop.mp4" poster="/stand-loop.jpg" autoPlay muted loop playsInline aria-hidden="true"
