@@ -276,7 +276,7 @@ function PlatformSection() {
         <div className="text-center max-w-3xl mx-auto mb-12">
           <p className="text-amber-700 font-bold text-sm mb-3">לעסקים עם כמה סניפים</p>
           <h2 className="text-3xl md:text-4xl font-black text-slate-900 leading-tight mb-5">מערכת אחת לכל הרשת, מהבעלים ועד הקופה</h2>
-          <p className="text-lg text-slate-500 leading-relaxed">הבעלים וההנהלה רואים את כל הרשת, כל מנהל סניף מטפל בסניף שלו, ולקוחות מרוצים מגיעים לביקורת בהצמדה אחת.</p>
+          <p className="text-lg text-slate-500 leading-relaxed">הבעלים רואים את כל הרשת, וכל מנהל את הסניף שלו.</p>
         </div>
 
         <div role="tablist" className="flex justify-center gap-2 mb-12 flex-wrap">
@@ -310,7 +310,6 @@ function PlatformSection() {
 
 /* ── Everything that comes with the subscription ── */
 const INCLUDED = [
-  { Icon: Sparkles,        t: 'AI שמדבר כמו העסק',  d: 'כותבים פעם אחת איך אתם מדברים עם לקוחות, וכל תגובה נשמעת ככה.' },
   { Icon: RefreshCw,       t: 'מתעדכן לבד, כל יום', d: 'ביקורות חדשות מכל הסניפים נכנסות בלי ללחוץ על כלום.' },
   { Icon: FileSpreadsheet, t: 'ייצוא לאקסל',        d: 'כל הביקורות, לפי הסינון שבחרתם, בקובץ אחד.' },
   { Icon: Languages,       t: 'בנוי לעברית',         d: 'ממשק מימין לשמאל ותגובות בעברית טבעית.' },
@@ -323,9 +322,9 @@ function IncludedGrid() {
         <div className="text-center max-w-2xl mx-auto mb-12">
           <p className="text-amber-700 font-bold text-sm mb-3">הכול כלול</p>
           <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">ועוד כמה דברים שכלולים במנוי</h2>
-          <p className="text-slate-500">בלי תוספות ובלי חבילות. כל סניף מקבל הכול.</p>
+          <p className="text-slate-500">כל סניף מקבל הכול, בלי תוספות.</p>
         </div>
-        <div className="grid sm:grid-cols-2 gap-x-12 border-t border-slate-200">
+        <div className="grid sm:grid-cols-3 gap-x-10 border-t border-slate-200">
           {INCLUDED.map(f => (
             <div key={f.t} className="flex gap-4 py-6 border-b border-slate-200">
               <f.Icon size={20} className="text-slate-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -581,9 +580,9 @@ export default function HomePage() {
           <div className="relative grid md:grid-cols-3 gap-6 text-right">
             <div className="hidden md:block absolute top-[54px] inset-x-[12%] border-t-2 border-dashed border-amber-200" />
             {[
-              { n:'01', Icon: Link2, t:'מחברים את Google', d:'נכנסים עם חשבון ה-Google של העסק, וכל הסניפים שמנוהלים בו עולים לדשבורד.' },
-              { n:'02', Icon: Inbox, t:'כל הביקורות במקום אחד', d:'הביקורות מכל הסניפים בדשבורד אחד. מסננים לפי סניף, לפי דירוג או לפי מה שעוד מחכה לתשובה.' },
-              { n:'03', Icon: MessageSquareReply, t:'עונים בקליק', d:'לכל ביקורת מחכה תגובה מוכנה. משנים אם רוצים, מאשרים, והיא מתפרסמת ב-Google.' },
+              { n:'01', Icon: Link2, t:'מחברים את Google', d:'נכנסים עם חשבון ה-Google של העסק, וכל הסניפים עולים.' },
+              { n:'02', Icon: Inbox, t:'כל הביקורות במקום אחד', d:'מסננים לפי סניף, דירוג או מה שמחכה לתשובה.' },
+              { n:'03', Icon: MessageSquareReply, t:'עונים בקליק', d:'התגובה כבר מוכנה. מאשרים, והיא עולה ל-Google.' },
             ].map(s => (
               <div key={s.n} className="relative bg-white border border-slate-100 rounded-3xl p-8 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
                 <div className="flex items-center justify-between mb-4">
