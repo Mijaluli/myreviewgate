@@ -93,13 +93,21 @@ describe('POST /api/locations/[id]/google', () => {
     patchLocation.mockResolvedValue({})
     expect((await post({ phone: '03-1234567' })).status).toBe(200)
     expect(patchLocation).toHaveBeenCalledWith(expect.anything(), 'accounts/1/locations/9',
-      { body: { phoneNumbers: { primaryPhone: '03-1234567' } }, mask: 'phoneNumbers' })
+      { body: { phoneNumbers: { primaryPhone: '03-1234567' } }, mask: 'phoneNumbers' }, false)
     expect(updates).toEqual([['locations', 'b1', { phone: '03-1234567' }]])
+  })
+
+  it('check-only asks Google to validate and saves nothing here', async () => {
+    patchLocation.mockResolvedValue({})
+    const res = await post({ phone: '03-1234567', validateOnly: true })
+    expect(await res.json()).toEqual({ ok: true, validateOnly: true })
+    expect(patchLocation.mock.lastCall[3]).toBe(true)
+    expect(updates).toEqual([])
   })
 })
 
 describe('patchLocation', () => {
-  it('keeps the branch’s other phone numbers when the main one changes', async () => {
+  it('keeps the branch’s other phone numbers; check-only adds validateOnly to the PATCH', async () => {
     const { patchLocation: real } = await vi.importActual('../lib/google.js')
     const calls = []
     vi.stubGlobal('fetch', async (url, init) => {
@@ -108,11 +116,14 @@ describe('patchLocation', () => {
     })
     await real({ access_token: 't', expires_at: new Date(Date.now() + 3600_000).toISOString() },
       'accounts/1/locations/9', { body: { phoneNumbers: { primaryPhone: '03-1234567' } }, mask: 'phoneNumbers' })
+    await real({ access_token: 't', expires_at: new Date(Date.now() + 3600_000).toISOString() },
+      'accounts/1/locations/9', { body: { websiteUri: 'https://cafe.example' }, mask: 'websiteUri' }, true)
     vi.unstubAllGlobals()
     expect(calls[0][0]).toContain('/v1/locations/9?readMask=phoneNumbers')
     expect(calls[1]).toEqual([
       'https://mybusinessbusinessinformation.googleapis.com/v1/locations/9?updateMask=phoneNumbers', 'PATCH',
       { phoneNumbers: { primaryPhone: '03-1234567', additionalPhones: ['02-5550000'] } },
     ])
+    expect(calls[2][0]).toBe('https://mybusinessbusinessinformation.googleapis.com/v1/locations/9?updateMask=websiteUri&validateOnly=true')
   })
 })
