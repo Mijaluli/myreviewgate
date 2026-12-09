@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, CheckCircle, Shield, Link2, Inbox, MessageSquareReply, Sparkles, Plus, Minus } from 'lucide-react'
+import { Star, ChevronDown, CheckCircle, Link2, Inbox, MessageSquareReply, Sparkles, Plus, Minus } from 'lucide-react'
 import SiteFooter from '@/components/SiteFooter'
 import Logo from '@/components/Logo'
 
@@ -457,21 +457,6 @@ export default function HomePage() {
           </Showcase>
         </div>
 
-        <div className="max-w-xl mx-auto px-6 pb-24 grid gap-5 text-right">
-          {[
-            { Icon: Shield, t:'מאובטח', d:'התחברות ל-Google דרך OAuth, בלי לשמור את הסיסמה שלך. אפשר לנתק בכל רגע.' },
-          ].map(f => (
-            <div key={f.t} className="flex gap-4 bg-white rounded-2xl p-6 border border-slate-100">
-              <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-amber-50 text-amber-600 flex-shrink-0">
-                <f.Icon size={20} />
-              </div>
-              <div>
-                <h3 className="font-black text-slate-900 mb-1">{f.t}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{f.d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* ── PRICING ── */}
