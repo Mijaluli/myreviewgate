@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, CheckCircle, Link2, Inbox, MessageSquareReply, Sparkles, Plus, Minus } from 'lucide-react'
+import { Star, ChevronDown, CheckCircle, Link2, Inbox, MessageSquareReply, Sparkles, Plus, Minus, Building2, UserRound, Nfc, ShieldCheck, BarChart3, CalendarClock, Users, BellRing, RefreshCw } from 'lucide-react'
 import SiteFooter from '@/components/SiteFooter'
 import Logo from '@/components/Logo'
 
@@ -219,6 +219,197 @@ function AlertMockup() {
   )
 }
 
+/* ── Platform: one system, three roles (sample data) ── */
+const HOLIDAY_BRANCHES = ['תל אביב', 'הרצליה', 'חיפה', 'באר שבע', 'ראשון לציון']
+
+function OwnerMockup() {
+  const [done, setDone] = useState(HOLIDAY_BRANCHES.length)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setDone(0)
+    const id = setInterval(() => setDone(d => (d + 1) % (HOLIDAY_BRANCHES.length + 4)), 700)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <div dir="rtl" className="bg-white rounded-3xl shadow-2xl shadow-black/30 p-5 text-right" aria-hidden="true">
+      <div className="grid grid-cols-3 gap-2 mb-5">
+        {[['4.5', 'דירוג הרשת', '★'], ['89%', 'אחוז מענה', ''], ['3 ש׳', 'זמן מענה', '']].map(([v, l, s]) => (
+          <div key={l} className="bg-slate-50 rounded-2xl p-3">
+            <p className="text-lg font-black text-slate-900">{v}{s && <span className="text-amber-400"> {s}</span>}</p>
+            <p className="text-[11px] text-slate-400">{l}</p>
+          </div>
+        ))}
+      </div>
+      <div className="border border-slate-100 rounded-2xl p-4">
+        <div className="flex items-center gap-2 mb-1">
+          <CalendarClock size={16} className="text-amber-500" />
+          <span className="text-sm font-black text-slate-900">שעות חג לכל הרשת</span>
+        </div>
+        <p className="text-xs text-slate-500 mb-3">ערב ראש השנה · <span dir="ltr">08:00–14:00</span> · {HOLIDAY_BRANCHES.length} סניפים</p>
+        {HOLIDAY_BRANCHES.map((b, i) => (
+          <div key={b} className="flex items-center justify-between py-1.5 border-t border-slate-50 text-xs">
+            <span className="font-bold text-slate-700">{b}</span>
+            {i < Math.min(done, HOLIDAY_BRANCHES.length)
+              ? <span className="text-emerald-600 font-bold flex items-center gap-1"><CheckCircle size={13} /> עודכן ב-Google</span>
+              : <span className="text-slate-300">ממתין…</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ManagerMockup() {
+  return (
+    <div className="relative mx-auto w-64 rounded-[2.75rem] bg-slate-950 p-2.5 shadow-2xl shadow-black/40 ring-1 ring-white/10" aria-hidden="true">
+      <div dir="rtl" className="rounded-[2.25rem] bg-slate-50 overflow-hidden text-right">
+        <div className="bg-white px-4 pt-8 pb-3 border-b border-slate-100">
+          <p className="text-[10px] text-slate-400">שלום, רון</p>
+          <p className="text-sm font-black text-slate-900">סניף חיפה</p>
+          <div className="flex gap-1.5 mt-2">
+            <span className="text-[10px] font-bold bg-amber-50 text-amber-700 rounded-full px-2 py-0.5">4.3 ★</span>
+            <span className="text-[10px] font-bold bg-rose-50 text-rose-600 rounded-full px-2 py-0.5">2 ממתינות</span>
+          </div>
+        </div>
+        <div className="p-3">
+          <div className="bg-white rounded-2xl p-3 shadow-sm">
+            <div className="flex items-center gap-1.5 mb-1">
+              <GoogleLogo size={12} />
+              <span className="text-[11px] font-bold text-slate-800">מיכל ש.</span>
+              <span className="text-[11px] text-amber-400">{stars(3)}</span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-snug mb-2">האוכל טוב, אבל המוזיקה הייתה חזקה מדי ולא הצלחנו לדבר.</p>
+            <div className="bg-amber-50 rounded-xl p-2 mb-2">
+              <p className="text-[9px] font-bold text-amber-700 mb-0.5 flex items-center gap-1"><Sparkles size={9} /> תגובה מוכנה</p>
+              <p className="text-[10.5px] text-slate-700 leading-snug">מיכל, תודה על ההערה. כבר הנמכנו את המוזיקה בערבים, ונשמח לראות אותך שוב.</p>
+            </div>
+            <span className="block text-center text-[11px] font-bold bg-amber-500 text-white rounded-xl py-2">אשר ופרסם ב-Google</span>
+          </div>
+          <p className="text-[10px] text-slate-400 text-center mt-3 mb-2">רואה רק את סניף חיפה</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CounterMockup() {
+  const rows = [['הצמדות לסטנד', 214, 100, 'bg-slate-300'], ['הגיעו לביקורת ב-Google', 131, 61, 'bg-amber-400'], ['יצאו בלי לפעול', 83, 39, 'bg-slate-200']]
+  return (
+    <div dir="rtl" className="bg-white rounded-3xl shadow-2xl shadow-black/30 p-5 text-right" aria-hidden="true">
+      <div className="flex items-center justify-between mb-5">
+        <span className="text-sm font-black text-slate-900">הסטנד בסניף הרצליה</span>
+        <span className="text-[11px] text-slate-400">30 ימים אחרונים</span>
+      </div>
+      {rows.map(([l, n, w, c]) => (
+        <div key={l} className="mb-4">
+          <div className="flex justify-between text-xs mb-1.5">
+            <span className="font-bold text-slate-700">{l}</span>
+            <span className="font-black text-slate-900 tabular-nums">{n}</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div className={`h-full rounded-full ${c}`} style={{ width: `${w}%` }} />
+          </div>
+        </div>
+      ))}
+      <p className="text-[11px] text-slate-400 border-t border-slate-100 pt-3 flex items-center gap-1.5"><Nfc size={13} /> סטנד וקישור נפרדים לכל סניף</p>
+    </div>
+  )
+}
+
+const ROLES = [
+  { key: 'owner', Icon: Building2, tab: 'בעלים ומטה', title: 'כל הרשת על מסך אחד',
+    text: 'רואים מי מוביל, מי נחלש ואיפה ביקורות מחכות בלי מענה. ומשם מעדכנים את Google לכל הסניפים בבת אחת.',
+    points: ['דירוג, אחוז מענה וזמן מענה לכל סניף', 'שעות פתיחה, שעות חג, טלפון ואתר לכמה סניפים יחד', 'טון תגובה אחד לכל הרשת', 'כל הביקורות לאקסל בקליק'],
+    Mockup: OwnerMockup },
+  { key: 'manager', Icon: UserRound, tab: 'מנהלי סניפים', title: 'כל מנהל מטפל בסניף שלו',
+    text: 'למנהל הסניף יש כניסה משלו, והוא רואה רק את הביקורות של הסניף שלו. ביקורת שלילית מגיעה אליו מיד, עם תגובה שכבר מחכה.',
+    points: ['כניסה אישית לכל מנהל סניף', 'רואה רק את הסניף שלו, לא את כל הרשת', 'התראה במייל על ביקורת של 1 עד 3 כוכבים', 'מאשר תגובה גם מהטלפון'],
+    Mockup: ManagerMockup },
+  { key: 'counter', Icon: Nfc, tab: 'ליד הקופה', title: 'הלקוח המרוצה כותב עכשיו, לא מחר',
+    text: 'סטנד NFC בכל סניף. הלקוח מצמיד את הטלפון ומגיע ישר לביקורת של אותו סניף ב-Google. בדשבורד רואים כמה הצמידו וכמה הגיעו לביקורת.',
+    points: ['סטנד וקישור נפרדים לכל סניף', 'בלי אפליקציה ובלי לסרוק', 'נתוני הצמדות לפי סניף'],
+    Mockup: CounterMockup },
+]
+
+function PlatformSection() {
+  const [active, setActive] = useState('owner')
+  const role = ROLES.find(r => r.key === active)
+  return (
+    <section id="platform" className="py-24 md:py-28 px-6 bg-slate-900 text-white overflow-hidden relative">
+      <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-amber-500/10 blur-3xl rounded-full" />
+      <div className="relative max-w-6xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-amber-400 font-bold text-sm mb-3">לא רק ביקורות</p>
+          <h2 className="text-3xl md:text-5xl font-black leading-tight mb-5">מערכת אחת לכל הרשת.<br /><span className="text-amber-400">מהמטה ועד הקופה.</span></h2>
+          <p className="text-lg text-slate-400 leading-relaxed">בעלים רואים את כל התמונה. מנהלי סניפים מטפלים רק בשלהם. ולקוחות מרוצים מגיעים ל-Google בהצמדה אחת.</p>
+        </div>
+
+        <div role="tablist" className="flex justify-center gap-2 mb-12 flex-wrap">
+          {ROLES.map(r => (
+            <button key={r.key} role="tab" aria-selected={r.key === active} onClick={() => setActive(r.key)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold transition ${r.key === active ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>
+              <r.Icon size={16} /> {r.tab}
+            </button>
+          ))}
+        </div>
+
+        <div key={role.key} className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20 lg:min-h-[440px] animate-fadeIn">
+          <div className="flex-1 text-right">
+            <h3 className="text-2xl md:text-3xl font-black mb-4">{role.title}</h3>
+            <p className="text-lg text-slate-400 leading-relaxed mb-6">{role.text}</p>
+            <ul className="space-y-3">
+              {role.points.map(p => (
+                <li key={p} className="flex items-start gap-2.5 text-slate-200">
+                  <CheckCircle size={18} className="text-amber-400 flex-shrink-0 mt-0.5" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex-1 w-full max-w-md"><role.Mockup /></div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ── Everything that comes with the subscription ── */
+const INCLUDED = [
+  { Icon: Sparkles,      t: 'תגובות AI בסגנון שלכם',   d: 'כותבים פעם אחת איך העסק מדבר, וה-AI עונה ככה.' },
+  { Icon: ShieldCheck,   t: 'שום דבר לא מתפרסם לבד',   d: 'כל תגובה מחכה לאישור שלכם.' },
+  { Icon: BarChart3,     t: 'ביצועים לפי סניף',         d: 'דירוג, אחוז מענה וזמן מענה, החלשים קודם.' },
+  { Icon: CalendarClock, t: 'עדכון Google בבת אחת',     d: 'שעות, שעות חג, טלפון ואתר לכמה סניפים.' },
+  { Icon: Users,         t: 'הרשאות לפי תפקיד',         d: 'בעלים רואים הכול, מנהל רואה את הסניף שלו.' },
+  { Icon: BellRing,      t: 'התראה על ביקורת שלילית',   d: 'במייל, ברגע שהיא נכנסת. וואטסאפ בקרוב.' },
+  { Icon: Nfc,           t: 'סטנד NFC עם נתונים',       d: 'כמה הצמידו וכמה הגיעו לביקורת.' },
+  { Icon: RefreshCw,     t: 'סנכרון אוטומטי',           d: 'ביקורות חדשות נכנסות כל יום, לבד.' },
+]
+
+function IncludedGrid() {
+  return (
+    <section className="py-24 px-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <p className="text-amber-600 font-bold text-sm mb-3">הכול כלול</p>
+          <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">כל מה שצריך כדי לנהל מוניטין.<br />במנוי אחד.</h2>
+          <p className="text-slate-500">בלי תוספות ובלי חבילות. כל סניף מקבל הכול.</p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {INCLUDED.map(f => (
+            <div key={f.t} className="group bg-white border border-slate-100 rounded-3xl p-6 hover:border-amber-200 hover:shadow-lg hover:shadow-amber-100/50 hover:-translate-y-0.5 transition">
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4 group-hover:bg-amber-500 group-hover:text-white transition">
+                <f.Icon size={20} />
+              </div>
+              <h3 className="font-black text-slate-900 mb-1.5">{f.t}</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">{f.d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ── Pricing Calculator ─────────────────────────────────── */
 function PricingCalculator() {
   const [branches, setBranches] = useState(1)
@@ -292,7 +483,7 @@ export default function HomePage() {
     const fn = () => {
       setScrolled(window.scrollY > 20)
       // Highlight the last section whose top has passed under the fixed header.
-      const passed = ['#features', '#how', '#pricing'].filter(h => document.querySelector(h)?.getBoundingClientRect().top <= 120)
+      const passed = ['#platform', '#how', '#features', '#pricing'].filter(h => document.querySelector(h)?.getBoundingClientRect().top <= 120)
       setActiveHref(passed.length ? passed.reduce((a, b) => document.querySelector(a).getBoundingClientRect().top > document.querySelector(b).getBoundingClientRect().top ? a : b) : '#')
     }
     window.addEventListener('scroll', fn)
@@ -301,6 +492,7 @@ export default function HomePage() {
 
   const navLinks = [
     { label:'בית',          href:'#'         },
+    { label:'לרשתות',       href:'#platform' },
     { label:'יתרונות',      href:'#features' },
     { label:'איך זה עובד', href:'#how'      },
     { label:'תמחור',        href:'#pricing'  },
@@ -385,6 +577,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ── PLATFORM ── */}
+      <PlatformSection />
+
       {/* ── HOW IT WORKS ── */}
       <section className="py-24 px-6 bg-slate-50" id="how">
         <div className="max-w-5xl mx-auto text-center">
@@ -458,6 +653,8 @@ export default function HomePage() {
         </div>
 
       </div>
+
+      <IncludedGrid />
 
       {/* ── PRICING ── */}
       <PricingCalculator />
