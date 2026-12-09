@@ -5,7 +5,7 @@ import { svc, googleLocationPatch, patchLocation } from '@/lib/google'
 
 export const dynamic = 'force-dynamic'
 
-// POST /api/locations/[id]/google { hours?, specialHours?, phone?, website? } — changes the branch on Google Business Profile.
+// POST /api/locations/[id]/google { hours?, specialHours?, phone?, website?, validateOnly? } — changes the branch on Google Business Profile.
 export async function POST(request, { params }) {
   const supabase = createRouteHandlerClient({ cookies })
   const { data: { user } } = await supabase.auth.getUser()
@@ -29,11 +29,12 @@ export async function POST(request, { params }) {
   if (!tokenRow) return NextResponse.json({ error: 'חשבון Google לא מחובר' }, { status: 400 })
 
   try {
-    await patchLocation(tokenRow, loc.google_location_name, patch)
+    await patchLocation(tokenRow, loc.google_location_name, patch, input.validateOnly === true)
   } catch (e) {
     console.error('google location update failed', params.id, e)
     return NextResponse.json({ error: e.reconnect ? 'צריך לחבר את Google מחדש' : e.message }, { status: 502 })
   }
+  if (input.validateOnly === true) return NextResponse.json({ ok: true, validateOnly: true })
   // The AI signs replies with the branch phone; keep it the same as Google's.
   if (input.phone !== undefined) {
     const { error } = await db.from('locations').update({ phone: input.phone }).eq('id', params.id)
