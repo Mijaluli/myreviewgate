@@ -13,7 +13,6 @@ import ReplyProfile from '@/components/ReplyProfile'
 import WhatsAppAlerts from '@/components/WhatsAppAlerts'
 import ReviewsInbox from '@/components/ReviewsInbox'
 import BranchStats from '@/components/BranchStats'
-import QRDownload from '@/components/QRDownload'
 import BulkBranchEdit from '@/components/BulkBranchEdit'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Logo from '@/components/Logo'
@@ -954,12 +953,6 @@ function DashboardPage() {
                       עריכה מרוכזת ב-Google
                     </button>
                   )}
-                  {locations.length > 0 && (
-                    <a href="/dashboard/qr" target="_blank" rel="noreferrer"
-                      className="text-sm font-bold text-slate-600 border border-slate-200 rounded-xl px-4 py-2.5 hover:bg-slate-50 transition whitespace-nowrap">
-                      הדפס QR לכל הסניפים
-                    </a>
-                  )}
                   <button
                     onClick={() => { setShowAddLocation(true); setLocationMsg(null) }}
                     disabled={chainInfo && chainInfo.used >= chainInfo.max_locations}
@@ -1125,7 +1118,6 @@ function DashboardPage() {
                           className="text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                           <ExternalLink size={12}/>
                         </a>
-                        <QRDownload url={`https://myreviewgate.com/${loc.slug}`} fileName={`qr-${loc.slug}`} className="text-amber-600" />
                       </div>
                     </div>
                   ))}
@@ -1217,7 +1209,7 @@ function DashboardPage() {
                 const nfcUrl  = `https://myreviewgate.com/${nfcSlug}`
                 return (
                   <div className="bg-amber-50 border border-amber-100 rounded-2xl px-5 py-3.5 flex items-center gap-3">
-                    <span className="text-xs font-bold text-amber-600 whitespace-nowrap">קישור NFC/QR:</span>
+                    <span className="text-xs font-bold text-amber-600 whitespace-nowrap">קישור NFC:</span>
                     <span className="text-xs font-mono text-amber-800 flex-1 truncate" dir="ltr">{nfcUrl}</span>
                     <button onClick={async () => {
                       await navigator.clipboard.writeText(nfcUrl)
@@ -1229,7 +1221,6 @@ function DashboardPage() {
                       className="p-1.5 text-amber-500 hover:text-amber-700 transition flex-shrink-0">
                       <ExternalLink size={14}/>
                     </a>
-                    <QRDownload url={nfcUrl} fileName={`qr-${nfcSlug}`} className="text-amber-600" />
                   </div>
                 )
               })()}
